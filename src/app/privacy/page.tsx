@@ -1,7 +1,17 @@
+/**
+ * プライバシーポリシーのページ(`/privacy`)。
+ * ログインしていない人も読めるように、公開ページにしている(proxy.ts の PUBLIC_PATHS)。
+ */
+
+/** ブラウザのタブ名などに使う、このページの基本情報。 */
 export const metadata = {
   title: "プライバシーポリシー | watay-web-app",
 };
 
+/**
+ * 取得する情報と、その扱い方を表示する。
+ * ログインで取得する情報を変えたときは、この内容も見直す。
+ */
 export default function PrivacyPage() {
   return (
     <main className="mx-auto max-w-2xl px-6 py-12">
