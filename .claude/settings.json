@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Edit(./.env)",
+      "Read(~/.github_pat_env)",
+      "Read(~/.ssh/**)",
+      "Bash(git push origin main)",
+      "Bash(git push * main)",
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(npm audit fix --force *)",
+      "Bash(docker compose down -v *)",
+      "Bash(docker compose down --volumes *)",
+      "Bash(npx prisma migrate deploy *)"
+    ]
+  }
+}

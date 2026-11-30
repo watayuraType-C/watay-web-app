@@ -1,0 +1,30 @@
+version: 2
+updates:
+  # npm の依存パッケージ(package.json)
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"      # 週1回、まとめて確認する
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Tokyo"
+    open-pull-requests-limit: 5
+    groups:
+      # マイナー・パッチの更新は、1つのPRにまとめる(PRが増えすぎないように)
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      # Prisma は 7 系を使い続ける方針(docs/architecture.md)。メジャー更新のPRは、作らない
+      - dependency-name: "prisma"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@prisma/*"
+        update-types: ["version-update:semver-major"]
+
+  # GitHub Actions のバージョン(.github/workflows/)
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Tokyo"
