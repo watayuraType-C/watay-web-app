@@ -11,7 +11,7 @@
 - 学習用なので、**初学者にもわかるように、「何のためか」「なぜそうするか」を説明**する。
 - **`main` に直接pushしない。** 作業は、ブランチ(`feat/` `fix/` `chore/` `docs/` + 名前)を切って、PRを作る。
 - **本番DBに、手元から直接つながない。** 本番のマイグレーションは、GitHub Actions(`migrate.yml`)で行う。
-- Dockerのコマンドは、**管理コマンド形式**で書く(`docker image build --tag ...`、`docker container run ...`、`docker image ls` など)。`docker compose` は、そのまま使ってよい。
+- Dockerのコマンドは、**管理コマンド形式**で書く(`docker image build --tag ...`、`docker container run ...`、`docker image ls` など)。
 
 ## 確認と、DBまわりのコマンド
 
