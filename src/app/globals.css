@@ -1,10 +1,15 @@
+/* アプリの全ページに適用するスタイル。Tailwind CSS の読み込みと、基本の配色・フォントを決める。 */
+
+/* Tailwind CSS(クラス名を並べて見た目を作るCSSの仕組み)を読み込む */
 @import "tailwindcss";
 
+/* 基本の配色(背景色と文字色)。CSS変数にして、下のダークモードで差し替えられるようにする */
 :root {
   --background: #ffffff;
   --foreground: #171717;
 }
 
+/* 上の色やフォントを、Tailwind のクラス(bg-background、font-sans など)で使えるように登録する */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -12,6 +17,7 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* OSやブラウザがダークモードのときは、暗い背景と明るい文字にする */
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;
@@ -19,6 +25,7 @@
   }
 }
 
+/* ページ全体の配色と、標準のフォントを指定する */
 body {
   background: var(--background);
   color: var(--foreground);
