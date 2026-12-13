@@ -24,6 +24,7 @@ model User {
   accounts     Account[]
   sessions     Session[]
   featureRoles UserFeatureRole[]
+  ramenLogs    RamenLog[]
 
   @@map("users")
 }
@@ -95,4 +96,29 @@ model UserFeatureRole {
   // 1人につき、1機能に1つの役割だけを持てるようにする
   @@id([userId, featureKey])
   @@map("user_feature_roles")
+}
+
+/// ラーメンの記録。1行が1杯(docs/ramen-concierge/data-model.md)
+model RamenLog {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  // Google の場所ID。規約上、店名や住所は保存できないので、店を特定する情報はこれだけ
+  placeId   String   @map("place_id")
+  dishName  String   @map("dish_name")
+  // 星(1〜5)。範囲は、保存する前にアプリ側で検証する
+  rating    Int
+  // 感想の原文。taste を作り直せるように、唯一の原本として残す
+  comment   String
+  // LLM が感想から整理した味の特徴。項目を増やしてもマイグレーションが要らないように、JSONにする
+  taste     Json
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // ユーザーを削除したら、その人の記録も削除する
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // 一覧(新しい順)と、店ごとの記録を、速く読むための索引
+  @@index([userId, createdAt])
+  @@index([userId, placeId])
+  @@map("ramen_logs")
 }

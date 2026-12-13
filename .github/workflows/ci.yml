@@ -17,7 +17,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
+      # 下の postgres サービス(このジョブ専用の、使い捨てのDB)につなぐ。本番のDBではない
       DATABASE_URL: postgresql://build:build@localhost:5432/build
+    services:
+      # 記録の読み書きのテストに使うDB。ローカル・本番と、メジャーバージョンを合わせる
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: build
+          POSTGRES_PASSWORD: build
+          POSTGRES_DB: build
+        ports:
+          - 5432:5432
+        # DBの準備ができてから、ステップを始める
+        options: >-
+          --health-cmd "pg_isready -U build -d build"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -29,7 +46,8 @@ jobs:
       - run: npx prisma generate
       - run: npx next typegen
       - run: npx tsc --noEmit
-      # 権限の判定などの単体テスト。DBは使わない
+      # テスト用DBにテーブルを作る。マイグレーションが適用できることの確認にもなる
+      - run: npx prisma migrate deploy
       - run: npm test
       - run: npm run build
 

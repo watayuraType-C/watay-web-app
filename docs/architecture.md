@@ -183,7 +183,7 @@ UPDATE users SET role = 'ADMIN' WHERE email = '対象のメールアドレス';
 
 - **Render**(無料プラン): `main` へのマージで、`Dockerfile` からビルドして自動デプロイ。ヘルスチェックは `/api/health`。無料プランは、しばらく使わないとスリープし、次の最初のアクセスが遅い。
 - **Dockerfile**: マルチステージ(base / deps / builder / runner)。`node:26-slim`(Alpineではなく Debian。Prisma との相性のため)。`output: "standalone"` で、実行に必要なファイルだけを残す。非rootユーザーで実行。`HOSTNAME=0.0.0.0` は、コンテナの外から接続できるようにするために必要。ビルド時の `DATABASE_URL` は、形だけのダミー。`.env` は、イメージに入れない。
-- **CI**(`ci.yml`): `check`(lint → `prisma generate` → `next typegen` → `tsc` → test → build)と、`docker`(イメージのビルドのみ)。CIでは、本番のSecretを使わない。
+- **CI**(`ci.yml`): `check`(lint → `prisma generate` → `next typegen` → `tsc` → `migrate deploy` → test → build。テスト用の使い捨ての PostgreSQL を起動する)と、`docker`(イメージのビルドのみ)。CIでは、本番のSecretを使わない。
 - **ブランチ保護(Ruleset)は、作っていない**(学習用でスピードを優先するため)。代わりに、運用ルールとして、**`main` に直接pushしない**。必ずPRを作る。
 
 ## 8. 開発環境(Windows + WSL2)

@@ -20,7 +20,7 @@
 
 - **型チェック**は、順番が大事: `npx prisma generate` → `npx next typegen` → `npx tsc --noEmit`
 - **スキーマを変えたら**: `npx prisma migrate dev --name <名前>` でマイグレーションを作る(本番への適用は、GitHub Actions)。
-- **PRを作る前に**、CIと同じ確認(lint → `prisma generate` → 型チェック → `npm test` → build)を、手元で通す。
+- **PRを作る前に**、CIと同じ確認(lint → `prisma generate` → 型チェック → `npm test` → build)を、手元で通す。`npm test` には、ローカルのDB(Docker)の起動が必要。
 
 ## 設計上の守ること
 
