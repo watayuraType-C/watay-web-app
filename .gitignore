@@ -42,3 +42,6 @@ next-env.d.ts
 
 !.env.example
 /src/generated/prisma
+
+# 画像の元データ(大きいので、変換後の WebP だけを Git に入れる)
+/public/ramen-concierge/*.png
