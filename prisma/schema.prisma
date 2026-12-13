@@ -21,8 +21,9 @@ model User {
   role          Role      @default(USER)
   createdAt     DateTime  @default(now()) @map("created_at")
 
-  accounts Account[]
-  sessions Session[]
+  accounts     Account[]
+  sessions     Session[]
+  featureRoles UserFeatureRole[]
 
   @@map("users")
 }
@@ -64,4 +65,34 @@ model VerificationToken {
 
   @@unique([identifier, token])
   @@map("verification_tokens")
+}
+
+/// 特殊機能ごとの、既定の役割。行が無い機能は、割り当てた人と Admin だけが使える
+model FeatureSetting {
+  // 機能のキー。機能の一覧はコード(src/features/registry.ts)にあるので、ここは文字列で持つ
+  featureKey  String   @id @map("feature_key")
+  // 役割の種類は機能ごとに違うので、enum にせず文字列で持ち、アプリ側で検証する
+  defaultRole String   @map("default_role")
+  // 操作した Admin のユーザーID。記録用なので、外部キーにしない
+  updatedBy   String   @map("updated_by")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("feature_settings")
+}
+
+/// ユーザーごと・特殊機能ごとの役割。行が無いユーザーは、既定の役割に従う
+model UserFeatureRole {
+  userId     String   @map("user_id")
+  featureKey String   @map("feature_key")
+  role       String
+  // 操作した Admin のユーザーID。記録用なので、外部キーにしない
+  grantedBy  String   @map("granted_by")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  // ユーザーを削除したら、その人の役割も削除する
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // 1人につき、1機能に1つの役割だけを持てるようにする
+  @@id([userId, featureKey])
+  @@map("user_feature_roles")
 }

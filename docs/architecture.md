@@ -1,7 +1,6 @@
 # アーキテクチャと設計判断
 
 このドキュメントは、watay-web-app の構成と、「なぜそうしたか」を残すためのもの。
-**(予定)** と付いた項目は、設計だけで、まだ実装していない。
 
 ## 1. 目的と方針
 
@@ -29,8 +28,8 @@ GitHub Actions(prisma migrate deploy)──────────────�
 | 認証 | Auth.js v5(`next-auth@beta`)+ Prisma アダプター | 認証データを自前のテーブルで持ち、Supabase に依存しない |
 | DB | PostgreSQL 17(ローカルは Docker、本番は Supabase) | ローカルと本番で、メジャーバージョンを合わせる |
 | 本番実行 | Render の Web Service(Docker) | `main` へのマージで自動デプロイ |
-| 入力値の検査(予定) | Zod | 画面から送られた役割が、定義されたものかを確かめる |
-| 単体テスト(予定) | Vitest | 権限の判定を、画面を操作せずに確かめる |
+| 入力値の検査 | Zod | 画面から送られた役割が、定義されたものかを確かめる |
+| 単体テスト | Vitest | 権限の判定を、画面を操作せずに確かめる |
 
 ## 4. 認証(ログイン)
 
@@ -69,7 +68,7 @@ GitHub Actions(prisma migrate deploy)──────────────�
 
 `users.role` は、`USER` / `ADMIN` の2種類。`ADMIN` は、全機能を最上位の役割で使える。
 
-### 機能の種類(予定)
+### 機能の種類
 
 機能(ページ)を作るときは、次のどちらかを選ぶ。
 
@@ -81,13 +80,13 @@ GitHub Actions(prisma migrate deploy)──────────────�
 - 基本機能も、ログインは必要(ログインなしで開ける公開ページとは別)。
 - 以下の「役割」の説明は、特殊機能だけが対象。
 
-### 役割の考え方(予定)
+### 役割の考え方
 
 - 役割は、機能ごとの**段階**で表す(例: `viewer` < `editor`)。段階の種類は、機能ごとに異なる。
 - 「使えない」を表す役割 `none` は、**必要な機能だけ**が定義する。既定の役割がある機能で、特定の人だけを禁止したい場合に使う。
 - 機能を追加しても、権限の仕組みは作り直さない。
 
-### 役割の決まり方(予定)
+### 役割の決まり方
 
 上から順に調べて、最初に当てはまったものを使う。
 
@@ -102,7 +101,7 @@ GitHub Actions(prisma migrate deploy)──────────────�
 - そのため、`none` を定義から削除すると、禁止していた人にも既定の役割が適用される。
 - 既定の役割を設定しなければ、割り当てた人(と Admin)だけが使える。新機能が、意図せず全員へ公開されることはない。
 
-### 何をどこに持つか(予定)
+### 何をどこに持つか
 
 レジストリは、機能の一覧をコードにまとめたもの(`src/features/registry.ts`)。テーブルの定義は、[6. データベース](#6-データベース)を参照。
 
@@ -113,19 +112,22 @@ GitHub Actions(prisma migrate deploy)──────────────�
 | 機能ごとの既定の役割 | DB(`feature_settings`) | Admin が画面から、デプロイなしで変更できる |
 | ユーザーごとの役割 | DB(`user_feature_roles`) | 同上 |
 
-### 判定の実装方針(予定)
+### 判定の実装方針
 
-- 判定は、1つの関数(`src/features/access.ts`)に集約する。
+- 判定は、`src/features/access.ts` の関数に集約する。優先順のルールは、DBに触れない `resolve-role.ts` に分けて、DBなしでテストする。
 - 特殊機能では、ページ・Server Action(画面の操作から呼ぶ、サーバー側の関数)・APIの、**すべてで、サーバー側で呼ぶ**。
 - `proxy.ts` では判定しない(Cookie の有無だけを見る方針のため)。
-- 権限がない場合は、「権限がありません」の画面を出す。
+- 権限がない場合は、「権限がありません」の画面を出す(例: `/ramen-concierge/none`)。
+- `/admin` は例外で、Admin 以外には 404 を返し、画面があること自体を見せない。
 - 画面から送られた役割は、Zod で、レジストリの役割の種類と照合する。
 - 判定の関数は、Vitest で単体テストする(Admin、個別設定、`none`、既定、設定なし、定義にない役割、の組み合わせ)。
 
-### 管理画面(予定)
+### 管理画面
 
 - `/admin`(Adminのみ)の1画面の表で、特殊機能の役割を一覧・変更する。
-- 表は、列が機能、行がユーザー。**先頭行は、機能ごとの既定の役割**(「未設定」も選べる)。
+- 表は、列が機能、行がユーザー。**先頭行は、機能ごとの既定の役割**。`none` を持たない機能では「未設定」も選べる。
+- 役割は、選んだ瞬間に保存する。
+- 列は、レジストリから作る。機能を追加しても、DBの列は増えない。
 - ユーザーの欄で「既定に従う」を選ぶと、個別の行を削除する。
 - Admin のユーザーの行は、読み取り専用(「全権」と表示)。
 
@@ -137,7 +139,7 @@ GitHub Actions(prisma migrate deploy)──────────────�
 UPDATE users SET role = 'ADMIN' WHERE email = '対象のメールアドレス';
 ```
 
-### 新機能を追加する手順(予定)
+### 新機能を追加する手順
 
 1. **基本機能か、特殊機能かを決める**。
 2. レジストリに項目を足し(特殊機能は、役割の種類も)、ページを作る。
@@ -164,12 +166,12 @@ UPDATE users SET role = 'ADMIN' WHERE email = '対象のメールアドレス';
 - マイグレーション(テーブル構成の変更を適用すること)は、**GitHub Actions(`migrate.yml`)で行う**。Render の無料プランでは、Pre-Deploy Command(デプロイ直前のコマンド実行)が使えないため。
 - 注意: マイグレーションとアプリのデプロイは、**並行して動く**。「列やテーブルを足すだけ」の変更は安全。破壊的な変更(列の削除など)の前には、運用を見直すこと。
 
-### 権限まわりのテーブル(予定)
+### 権限まわりのテーブル
 
 | テーブル | 内容 | 列 | 一意にする列 |
 |---|---|---|---|
 | `feature_settings` | 機能ごとの既定の役割 | `feature_key`、`default_role`、`updated_by`、`updated_at` | `feature_key`(主キー) |
-| `user_feature_roles` | ユーザーごとの役割 | `user_id`、`feature_key`、`role`、`granted_by`、`updated_at` | `(user_id, feature_key)` |
+| `user_feature_roles` | ユーザーごとの役割 | `user_id`、`feature_key`、`role`、`granted_by`、`updated_at` | `(user_id, feature_key)`(主キー) |
 
 - ユーザーを削除すると、そのユーザーの `user_feature_roles` の行も削除する。
 - `updated_by` と `granted_by` には、操作した Admin のユーザーIDを記録する。記録用なので外部キーにせず、その Admin を削除しても、設定は残す。
@@ -180,7 +182,7 @@ UPDATE users SET role = 'ADMIN' WHERE email = '対象のメールアドレス';
 
 - **Render**(無料プラン): `main` へのマージで、`Dockerfile` からビルドして自動デプロイ。ヘルスチェックは `/api/health`。無料プランは、しばらく使わないとスリープし、次の最初のアクセスが遅い。
 - **Dockerfile**: マルチステージ(base / deps / builder / runner)。`node:26-slim`(Alpineではなく Debian。Prisma との相性のため)。`output: "standalone"` で、実行に必要なファイルだけを残す。非rootユーザーで実行。`HOSTNAME=0.0.0.0` は、コンテナの外から接続できるようにするために必要。ビルド時の `DATABASE_URL` は、形だけのダミー。`.env` は、イメージに入れない。
-- **CI**(`ci.yml`): `check`(lint → `prisma generate` → `next typegen` → `tsc` → build)と、`docker`(イメージのビルドのみ)。CIでは、本番のSecretを使わない。
+- **CI**(`ci.yml`): `check`(lint → `prisma generate` → `next typegen` → `tsc` → test → build)と、`docker`(イメージのビルドのみ)。CIでは、本番のSecretを使わない。
 - **ブランチ保護(Ruleset)は、作っていない**(学習用でスピードを優先するため)。代わりに、運用ルールとして、**`main` に直接pushしない**。必ずPRを作る。
 
 ## 8. 開発環境(Windows + WSL2)

@@ -29,6 +29,8 @@ jobs:
       - run: npx prisma generate
       - run: npx next typegen
       - run: npx tsc --noEmit
+      # 権限の判定などの単体テスト。DBは使わない
+      - run: npm test
       - run: npm run build
 
   docker:
