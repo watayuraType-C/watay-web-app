@@ -58,7 +58,11 @@ export const logUpdateSchema = z.object({
 
 /** 新しく登録する記録。店は、登録した後は変えられない。 */
 export const logCreateSchema = logUpdateSchema.extend({
-  placeId: z.string().trim().min(1).max(500),
+  // 店名を取得するときに API のURLの一部にするので、場所IDに使われる文字だけを通す
+  placeId: z
+    .string()
+    .max(500)
+    .regex(/^[A-Za-z0-9_-]+$/),
 });
 
 /** 味の特徴の型。 */

@@ -45,6 +45,15 @@ export async function listLogs(userId: string, page = 1) {
 }
 
 /**
+ * ページ数を出すために、そのユーザーの記録の件数を返す。
+ */
+export async function countLogs(userId: string) {
+  return prisma.ramenLog.count({
+    where: { userId: requireId(userId, "userId") },
+  });
+}
+
+/**
  * 好みに合う店を探すために、そのユーザーの全記録を返す。
  */
 export async function listAllLogs(userId: string) {
