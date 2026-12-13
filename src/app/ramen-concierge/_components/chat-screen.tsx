@@ -20,8 +20,8 @@ type ChatScreenProps = {
   mood: Mood;
   /** 吹き出しの一覧。 */
   children: React.ReactNode;
-  /** 会話欄の下に置く入力欄。指定しなければ、準備中の入力欄を出す。 */
-  footer?: React.ReactNode;
+  /** 会話欄の下に置く入力欄。 */
+  footer: React.ReactNode;
 };
 
 /**
@@ -32,7 +32,7 @@ export function ChatScreen({
   title,
   mood,
   children,
-  footer = <PlaceholderInput />,
+  footer,
 }: ChatScreenProps) {
   return (
     // PC向けなので、狭い画面でもレイアウトを崩さず、横スクロールにする
@@ -124,27 +124,5 @@ export function GoogleMapsAttribution({ onLight = false }) {
     >
       Google Maps
     </span>
-  );
-}
-
-/** 会話の処理を作っていない画面に置く、使えない状態の入力欄。 */
-function PlaceholderInput() {
-  return (
-    <div className="flex gap-2">
-      <input
-        type="text"
-        aria-label="メッセージ"
-        placeholder="準備中です"
-        disabled
-        className="flex-1 rounded-lg border border-slate-600 bg-slate-900 px-3 py-2"
-      />
-      <button
-        type="button"
-        disabled
-        className="rounded-lg bg-orange-500 px-4 py-2 font-bold text-slate-950 disabled:opacity-50"
-      >
-        送信
-      </button>
-    </div>
   );
 }
