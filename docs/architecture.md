@@ -191,3 +191,5 @@ UPDATE users SET role = 'ADMIN' WHERE email = '対象のメールアドレス';
 - WSL の仮想ネットワークカード(`eth0`)の**オフロード(TSO/GSO/GRO)を切っている**(udevルール)。切らないと、TLSの接続が、毎回約1.5秒遅れる。
 - `NODE_OPTIONS=--dns-result-order=ipv4first` を設定している。
 - Claude Code の MCP は、接続が遅い場合に備えて、`MCP_TIMEOUT=120000` を設定している。
+
+- 機能ごとの仕様書は `docs/<機能名>/` に置く。その機能を実装する前に、必ず読むこと。
