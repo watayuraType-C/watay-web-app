@@ -37,6 +37,17 @@ export const tasteSchema = z.object({
   dislikedPoints: pointsSchema.nullable(),
 });
 
+/** 何も整理できていない状態の味の特徴。 */
+export const EMPTY_TASTE: z.infer<typeof tasteSchema> = {
+  ramenType: null,
+  richness: null,
+  saltiness: null,
+  oiliness: null,
+  noodleThickness: null,
+  likedPoints: null,
+  dislikedPoints: null,
+};
+
 /** 記録のうち、後から直せる項目。 */
 export const logUpdateSchema = z.object({
   dishName: z.string().trim().min(1).max(100),
