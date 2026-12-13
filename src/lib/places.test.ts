@@ -2,7 +2,7 @@
  * Places API の呼び出し(places.ts)のテスト。実際の API は呼ばない。
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { searchShops } from "./places";
+import { getShopName, searchShops } from "./places";
 
 /** `fetch` を、決まった応答を返す偽物に差し替える。 */
 function stubFetch(body: unknown, status = 200) {
@@ -45,5 +45,29 @@ describe("searchShops", () => {
   it("API がエラーを返したら、例外にする", async () => {
     stubFetch({}, 403);
     await expect(searchShops("店")).rejects.toThrow("403");
+  });
+});
+
+describe("getShopName", () => {
+  it("店名だけを要求して返す", async () => {
+    const fetchMock = stubFetch({ displayName: { text: "店A" } });
+
+    expect(await getShopName("ChIJ_abc-1")).toBe("店A");
+    expect(fetchMock.mock.calls[0][1]?.headers).toMatchObject({
+      "X-Goog-FieldMask": "displayName",
+    });
+  });
+
+  it("取得に失敗したら null にする", async () => {
+    stubFetch({}, 404);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await getShopName("p1")).toBeNull();
+  });
+
+  it("場所IDの形でない値では、API を呼ばない", async () => {
+    const fetchMock = stubFetch({});
+
+    expect(await getShopName("../x?y=1")).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

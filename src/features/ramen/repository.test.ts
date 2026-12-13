@@ -5,6 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/prisma";
 import {
+  countLogs,
   createLog,
   deleteLog,
   getLog,
@@ -58,6 +59,7 @@ describe("ユーザー分離", () => {
     expect((await listLogs(userA)).map((row) => row.id)).toContain(log.id);
     expect(await listLogs(userB)).toEqual([]);
     expect(await listAllLogs(userB)).toEqual([]);
+    expect(await countLogs(userB)).toBe(0);
     expect(await getLog(userB, log.id)).toBeNull();
   });
 
