@@ -20,13 +20,20 @@ type ChatScreenProps = {
   mood: Mood;
   /** 吹き出しの一覧。 */
   children: React.ReactNode;
+  /** 会話欄の下に置く入力欄。指定しなければ、準備中の入力欄を出す。 */
+  footer?: React.ReactNode;
 };
 
 /**
  * 背景の上に、会話欄を重ねて表示する。
  * キャラクターは画像の中央にいるので、顔が隠れないように、会話欄は右側に置く。
  */
-export function ChatScreen({ title, mood, children }: ChatScreenProps) {
+export function ChatScreen({
+  title,
+  mood,
+  children,
+  footer = <PlaceholderInput />,
+}: ChatScreenProps) {
   return (
     // PC向けなので、狭い画面でもレイアウトを崩さず、横スクロールにする
     <main className="relative h-dvh min-h-[640px] min-w-[1280px] overflow-hidden bg-slate-950 text-white">
@@ -66,23 +73,7 @@ export function ChatScreen({ title, mood, children }: ChatScreenProps) {
         <ul className="flex flex-1 flex-col gap-3 overflow-y-auto">
           {children}
         </ul>
-        {/* 入力欄は、会話の処理を作るまで、使えない状態で置いておく */}
-        <form className="flex gap-2">
-          <input
-            type="text"
-            aria-label="メッセージ"
-            placeholder="準備中です"
-            disabled
-            className="flex-1 rounded-lg border border-slate-600 bg-slate-900 px-3 py-2"
-          />
-          <button
-            type="submit"
-            disabled
-            className="rounded-lg bg-orange-500 px-4 py-2 font-bold text-slate-950 disabled:opacity-50"
-          >
-            送信
-          </button>
-        </form>
+        {footer}
       </section>
     </main>
   );
@@ -105,5 +96,55 @@ export function CharacterBubble({ children }: { children: React.ReactNode }) {
         {children}
       </p>
     </li>
+  );
+}
+
+/**
+ * ユーザーの発言の吹き出しを1つ表示する。
+ */
+export function UserBubble({ children }: { children: React.ReactNode }) {
+  return (
+    <li className="flex justify-end">
+      <p className="max-w-[80%] break-all rounded-2xl rounded-tr-none bg-orange-500 px-4 py-3 text-slate-950">
+        {children}
+      </p>
+    </li>
+  );
+}
+
+/**
+ * 表示している情報が Google Maps のものであることを示す。
+ * Google の規約で、この名前は翻訳も改行もしてはいけない。
+ */
+export function GoogleMapsAttribution({ onLight = false }) {
+  return (
+    <span
+      translate="no"
+      className={`block whitespace-nowrap font-sans text-sm ${onLight ? "text-[#5e5e5e]" : "text-white"}`}
+    >
+      Google Maps
+    </span>
+  );
+}
+
+/** 会話の処理を作っていない画面に置く、使えない状態の入力欄。 */
+function PlaceholderInput() {
+  return (
+    <div className="flex gap-2">
+      <input
+        type="text"
+        aria-label="メッセージ"
+        placeholder="準備中です"
+        disabled
+        className="flex-1 rounded-lg border border-slate-600 bg-slate-900 px-3 py-2"
+      />
+      <button
+        type="button"
+        disabled
+        className="rounded-lg bg-orange-500 px-4 py-2 font-bold text-slate-950 disabled:opacity-50"
+      >
+        送信
+      </button>
+    </div>
   );
 }

@@ -41,8 +41,36 @@ export default function PrivacyPage() {
       <section className="mb-6">
         <h2 className="mb-2 text-lg font-semibold">情報の保管と第三者への提供</h2>
         <p>
-          取得した情報は、本サービスのデータベースに保管します。法令に基づく
-          場合を除き、第三者に提供しません。
+          取得した情報は、本サービスのデータベースに保管します。次の「外部サービス
+          の利用」に書く場合と、法令に基づく場合を除き、第三者に提供しません。
+        </p>
+      </section>
+
+      <section className="mb-6">
+        <h2 className="mb-2 text-lg font-semibold">ラーメンの記録</h2>
+        <p>
+          ラーメンコンシェルジュに登録した内容(お店を識別するID、料理名、星、
+          感想)は、本サービスのデータベースに保管し、登録した本人の画面にだけ
+          表示します。
+        </p>
+      </section>
+
+      <section className="mb-6">
+        <h2 className="mb-2 text-lg font-semibold">外部サービスの利用</h2>
+        <p>
+          お店の検索には Google Maps Platform を利用し、入力された店名や地名を
+          Google に送ります。この機能の利用には、
+          <a
+            href="https://maps.google.com/help/terms_maps/"
+            className="underline"
+          >
+            Google マップ / Google Earth 追加利用規約
+          </a>
+          と
+          <a href="https://policies.google.com/privacy" className="underline">
+            Google プライバシーポリシー
+          </a>
+          が適用されます。
         </p>
       </section>
 
@@ -58,7 +86,7 @@ export default function PrivacyPage() {
         <p>watanabe.yura.sy@gmail.com</p>
       </section>
 
-      <p className="text-sm text-gray-500">制定日: 2026年11月22日</p>
+      <p className="text-sm text-gray-500">制定日: 2026年11月22日 / 改定日: 2026年12月13日</p>
     </main>
   );
 }
