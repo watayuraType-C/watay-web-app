@@ -3,6 +3,7 @@
  * 画面から切り離した処理にして、単体でテストできるようにしている。
  */
 import type { Shop } from "@/lib/places";
+import type { Taste } from "./schema";
 
 /** いま聞いていること。`pick` は店の候補選び、`confirm` は確認カード。 */
 export type Step =
@@ -21,6 +22,8 @@ export type Draft = {
   dishName?: string;
   rating?: number;
   comment?: string;
+  /** 感想から整理した味の特徴。確認カードを出すときに作る。 */
+  taste?: Taste;
 };
 
 /** 吹き出し1つ分。 */
@@ -37,12 +40,14 @@ export type FlowState = {
 /** 会話で起きる出来事。 */
 export type FlowEvent =
   | { type: "text"; text: string }
+  | { type: "parsed"; values: Pick<Draft, "dishName" | "rating" | "comment"> }
   | { type: "shopsFound"; shops: Shop[] }
+  | { type: "taste"; taste: Taste }
   | { type: "pickShop"; shop: Shop }
   | { type: "retypeShop" }
   | { type: "rating"; rating: number }
   | { type: "fix" }
-  | { type: "fixItem"; item: keyof Draft }
+  | { type: "fixItem"; item: Exclude<keyof Draft, "taste"> }
   | { type: "cancel" }
   | { type: "saved" }
   | { type: "again" }
@@ -101,6 +106,8 @@ function go(
 /** 項目が1つ埋まった後の状態を返す。 */
 function answer(state: FlowState, values: Draft, userText: string): FlowState {
   const draft = { ...state.draft, ...values };
+  // 料理名や感想が変わったら、味の特徴は作り直す
+  if ("dishName" in values || "comment" in values) delete draft.taste;
   return go(state, nextStep(draft), userText, { draft });
 }
 
@@ -121,6 +128,11 @@ export function registerFlow(state: FlowState, event: FlowEvent): FlowState {
       // 店の検索語は、発言として残すだけ。結果は shopsFound で受け取る
       return { ...state, messages: [...state.messages, reply(text)] };
     }
+    case "parsed":
+      // すでに入力された項目は上書きしない。吹き出しは足さず、後の質問を省くだけ
+      return { ...state, draft: { ...event.values, ...state.draft } };
+    case "taste":
+      return { ...state, draft: { ...state.draft, taste: event.taste } };
     case "shopsFound":
       return event.shops.length > 0
         ? go(state, "pick", undefined, { candidates: event.shops })
@@ -144,6 +156,9 @@ export function registerFlow(state: FlowState, event: FlowEvent): FlowState {
     case "fixItem": {
       // 直す項目だけを空にすると、その項目を聞いた後に、確認カードへ戻る
       const draft = { ...state.draft, [event.item]: undefined };
+      if (event.item === "dishName" || event.item === "comment") {
+        delete draft.taste;
+      }
       return go(state, nextStep(draft), undefined, { draft });
     }
     case "cancel":

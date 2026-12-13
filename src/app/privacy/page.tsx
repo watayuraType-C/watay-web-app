@@ -72,6 +72,11 @@ export default function PrivacyPage() {
           </a>
           が適用されます。
         </p>
+        <p className="mt-2">
+          文章の読み取りと感想の整理には、Google の AI サービス(Gemini
+          API)を利用し、登録の画面で入力した文章、料理名、感想を Google
+          に送ります。
+        </p>
       </section>
 
       <section className="mb-6">
