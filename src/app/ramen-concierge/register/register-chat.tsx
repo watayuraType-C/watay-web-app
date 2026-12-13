@@ -10,6 +10,7 @@ import {
   registerFlow,
   type Step,
 } from "@/features/ramen/register-flow";
+import { EMPTY_TASTE } from "@/features/ramen/schema";
 import {
   CharacterBubble,
   ChatScreen,
@@ -17,13 +18,14 @@ import {
   UserBubble,
 } from "../_components/chat-screen";
 import { BACKGROUND_IMAGES, type Mood } from "../_components/images";
-import { findShops, saveLog } from "./actions";
+import { analyzeTaste, findShops, saveLog } from "./actions";
+import { TasteSummary } from "./taste-summary";
 
 /** 文字で入力する段階と、入力欄の案内・文字数の上限(schema.ts と合わせる)。 */
 const TEXT_INPUTS: Partial<
   Record<Step, { placeholder: string; maxLength: number }>
 > = {
-  shop: { placeholder: "例: 店名 渋谷", maxLength: 100 },
+  shop: { placeholder: "例: 店名 渋谷(料理や感想も書けるよ)", maxLength: 500 },
   dish: { placeholder: "例: 味噌ラーメン 味玉", maxLength: 100 },
   comment: { placeholder: "例: 濃いめで、麺がもちもち", maxLength: 2000 },
 };
@@ -53,6 +55,19 @@ export function RegisterChat() {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [messages, isPending]);
 
+  // 確認カードを出すときに、感想から味の特徴を整理する(直した後は作り直す)
+  const { dishName, comment, taste } = draft;
+  useEffect(() => {
+    if (step !== "confirm" || taste || !dishName || !comment) return;
+    startTransition(async () => {
+      // 通信に失敗しても、登録は続けられるようにする
+      const result = await analyzeTaste(dishName, comment).catch(
+        () => EMPTY_TASTE,
+      );
+      dispatch({ type: "taste", taste: result });
+    });
+  }, [step, dishName, comment, taste]);
+
   let mood: Mood = "waiting";
   if (isPending) mood = "thinking";
   else if (step === "pick" || step === "confirm") mood = "suggesting";
@@ -69,6 +84,7 @@ export function RegisterChat() {
     if (step === "shop") {
       startTransition(async () => {
         const result = await findShops(text);
+        if (result.ok) dispatch({ type: "parsed", values: result.values });
         dispatch(
           result.ok
             ? { type: "shopsFound", shops: result.shops }
@@ -83,14 +99,15 @@ export function RegisterChat() {
 
   /** 確認カードの内容を保存する。 */
   function save() {
-    const { shop, dishName, rating, comment } = draft;
-    if (!shop || !dishName || !rating || !comment) return;
+    const { shop, rating } = draft;
+    if (!shop || !dishName || !rating || !comment || !taste) return;
     startTransition(async () => {
       const result = await saveLog({
         placeId: shop.placeId,
         dishName,
         rating,
         comment,
+        taste,
       });
       dispatch(
         result.ok
@@ -193,12 +210,16 @@ export function RegisterChat() {
             <dd>★{draft.rating}</dd>
             <dt className="font-bold">感想</dt>
             <dd className="break-all">{draft.comment}</dd>
+            <dt className="font-bold">味の特徴</dt>
+            <dd>
+              {taste ? <TasteSummary taste={taste} /> : "整理しているよ…"}
+            </dd>
           </dl>
           <div className="flex gap-2">
             <button
               type="button"
               onClick={save}
-              disabled={isPending}
+              disabled={isPending || !taste}
               className="rounded-lg bg-orange-500 px-4 py-2 font-bold disabled:opacity-50"
             >
               登録する

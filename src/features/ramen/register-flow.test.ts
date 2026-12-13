@@ -3,6 +3,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { initialState, registerFlow, type FlowEvent } from "./register-flow";
+import { EMPTY_TASTE } from "./schema";
 
 /** テスト用の店。 */
 const shop = { placeId: "p1", name: "店A", address: "住所A" };
@@ -32,6 +33,30 @@ describe("registerFlow", () => {
       rating: 4,
       comment: "おいしい",
     });
+  });
+
+  it("最初の文で分かった項目は、聞かない", () => {
+    const state = run(
+      { type: "text", text: "店Aで味噌。星4。おいしい" },
+      {
+        type: "parsed",
+        values: { dishName: "味噌", rating: 4, comment: "おいしい" },
+      },
+      { type: "shopsFound", shops: [shop] },
+      { type: "pickShop", shop },
+    );
+
+    expect(state.step).toBe("confirm");
+  });
+
+  it("感想を直すと、味の特徴を作り直す", () => {
+    const state = run(
+      ...toConfirm,
+      { type: "taste", taste: EMPTY_TASTE },
+      { type: "fix" },
+      { type: "fixItem", item: "comment" },
+    );
+    expect(state.draft.taste).toBeUndefined();
   });
 
   it("候補が無ければ、店の入力に戻る", () => {
