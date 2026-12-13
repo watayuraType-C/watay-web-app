@@ -77,6 +77,12 @@ export default function PrivacyPage() {
           API)を利用し、登録の画面で入力した文章、料理名、感想を Google
           に送ります。
         </p>
+        <p className="mt-2">
+          お店を探すときは、入力された場所と気分、ご自身のラーメンの記録(料理名、
+          星、感想、味の特徴)を Gemini API に送り、Google
+          検索を利用して提案します。この検索の入力と回答は、Google に30日間
+          保存されます。氏名やメールアドレスは送りません。
+        </p>
       </section>
 
       <section className="mb-6">
