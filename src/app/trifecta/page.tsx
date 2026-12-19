@@ -13,7 +13,6 @@ const JOIN_ERRORS: Record<string, string> = {
 
 /**
  * テーブル名の入力画面を表示する。権限の確認は、サーバー側で行う。
- * 大きな題字は、ヘッダーのロゴと重なるので置かず、キャッチコピーだけを出す。
  */
 export default async function TrifectaEntryPage({
   searchParams,
@@ -24,11 +23,16 @@ export default async function TrifectaEntryPage({
 
   return (
     <Screen>
-      <div className="pt-16 text-center">
+      <div className="pt-14 text-center">
         <p className="text-xs tracking-[0.35em] text-tf-muted">
           GUESS THE TOP 3
         </p>
-        <p className="mt-3 text-lg font-bold">オーナーの価値観を、当てよう</p>
+        <h1 className="tf-title mt-3 text-5xl font-black tracking-[0.12em]">
+          TRIFECTA
+        </h1>
+        <p className="mt-3 text-sm text-tf-muted">
+          オーナーの価値観を、当てよう
+        </p>
       </div>
       {joinError && (
         <p
