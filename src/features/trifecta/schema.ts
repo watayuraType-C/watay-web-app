@@ -68,7 +68,8 @@ export const startRoundSchema = z.object({
       (options) => new Set(options.map(comparable)).size === options.length,
       "同じ選択肢があります",
     ),
-  ownerUserId: idSchema,
+  // 未選択のときに、画面にそのまま出る文なので、日本語にしている
+  ownerUserId: z.string().min(1, "オーナーを選んでください").max(100),
   // カラーモード。定義された種類だけを通す。省略されたら、既定のモード
   theme: z
     .enum(THEME_IDS, "カラーモードが正しくありません")

@@ -117,7 +117,8 @@ export function AiDraftPanel({
             onClick={speech.toggle}
             aria-pressed={speech.listening}
             disabled={busy}
-            className={`${SECONDARY_BUTTON} w-auto shrink-0 px-4 text-sm ${
+            // 共通のボタンは幅いっぱいなので、ここでは使わず、内容の幅にして、「作る」と並べる
+            className={`tf-glass min-h-12 shrink-0 rounded-2xl px-4 text-sm font-bold transition hover:bg-tf-surface2/70 disabled:cursor-not-allowed disabled:opacity-40 ${
               speech.listening ? "ring-2 ring-red-500" : ""
             }`}
           >
