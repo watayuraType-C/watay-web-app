@@ -128,7 +128,7 @@ export function LogsChat({ logs, page, pageCount }: LogsChatProps) {
     });
   }, [needsTaste, dishName, comment]);
 
-  let mood: Mood = "plain";
+  let mood: Mood = "waiting";
   if (isPending) mood = "thinking";
   else if (state.mode === "confirm" || state.mode === "delete") {
     mood = "suggesting";

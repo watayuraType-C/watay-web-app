@@ -4,7 +4,6 @@
 "use client";
 
 import { useEffect, useReducer, useRef, useState, useTransition } from "react";
-import { preload } from "react-dom";
 import {
   initialState,
   registerFlow,
@@ -17,7 +16,7 @@ import {
   GoogleMapsAttribution,
   UserBubble,
 } from "../_components/chat-screen";
-import { BACKGROUND_IMAGES, type Mood } from "../_components/images";
+import type { Mood } from "../_components/images";
 import { analyzeTaste, findShops, saveLog } from "./actions";
 import { TasteSummary } from "./taste-summary";
 
@@ -44,11 +43,6 @@ export function RegisterChat() {
   const endRef = useRef<HTMLLIElement>(null);
   const { step, draft, candidates, messages } = state;
   const textInput = TEXT_INPUTS[step];
-
-  // 表情が切り替わるときに待たせないように、背景を先に読み込む
-  Object.values(BACKGROUND_IMAGES).forEach((src) =>
-    preload(src, { as: "image" }),
-  );
 
   // 吹き出しや選択肢が増えたら、一番下が見えるようにする
   useEffect(() => {
@@ -90,7 +84,8 @@ export function RegisterChat() {
             ? { type: "shopsFound", shops: result.shops }
             : {
                 type: "failed",
-                message: "お店を検索できなかったよ。少し待って、もう一度入力してね。",
+                message:
+                  "お店を検索できなかったよ。少し待って、もう一度入力してね。",
               },
         );
       });
