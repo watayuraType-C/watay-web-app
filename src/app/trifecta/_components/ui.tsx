@@ -3,6 +3,7 @@
  * スマホの縦画面が前提なので、幅は最大480pxで中央に寄せる。長文が読みやすいように、広い画面では640pxまで広げる。
  * 色は、カラーモードごとの CSS 変数(globals.css の `tf-*`)を使うので、モードを変えると、全部の部品の色が変わる。
  */
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { DEFAULT_THEME, type ThemeId } from "@/features/trifecta/themes";
 import { Backdrop } from "./backdrop";
@@ -25,9 +26,50 @@ export function Screen({
       className="relative min-h-dvh overflow-x-clip bg-tf-bg text-tf-text"
     >
       <Backdrop theme={theme} />
-      <main className="relative z-10 mx-auto flex w-full max-w-[480px] sm:max-w-[640px] flex-col px-4 pb-12">
+      <main className="relative z-10 mx-auto flex w-full max-w-[480px] flex-col px-4 pb-12 sm:max-w-[640px]">
+        <SiteHeader />
         {children}
       </main>
+    </div>
+  );
+}
+
+/**
+ * trifecta の全画面に共通のヘッダー。左にロゴ(trifecta の入口へ)、右にアプリ全体のトップページへのリンクを置く。
+ * ゲーム中は、このすぐ下に、テーブルの情報(テーブル名・管理者・人数)の枠が続く。
+ */
+function SiteHeader() {
+  return (
+    <div className="flex items-center justify-between gap-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+      <Link
+        href="/trifecta"
+        aria-label="TRIFECTA の入口へ"
+        className="flex items-center gap-2"
+      >
+        {/* 表彰台(2位・1位・3位)をかたどった、3本の棒。ロゴの印 */}
+        <svg
+          aria-hidden
+          viewBox="0 0 24 24"
+          className="h-6 w-6 text-tf-accent"
+          fill="currentColor"
+        >
+          <rect x="1" y="10" width="6.5" height="13" rx="1.5" opacity="0.65" />
+          <rect x="8.75" y="2" width="6.5" height="21" rx="1.5" />
+          <rect x="16.5" y="14" width="6.5" height="9" rx="1.5" opacity="0.4" />
+        </svg>
+        <span className="tf-title text-2xl font-black tracking-[0.14em]">
+          TRIFECTA
+        </span>
+      </Link>
+      {/* ラーメンコンシェルジュのヘッダーと同じく、アプリ全体のトップへ戻る出口を右に置く */}
+      <Link
+        href="/"
+        aria-label="watay web app のトップページへ"
+        className="tf-glass flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-bold text-tf-muted transition hover:text-tf-text"
+      >
+        <span aria-hidden>⌂</span>
+        watay web app
+      </Link>
     </div>
   );
 }
