@@ -29,6 +29,8 @@ type GenerateJsonOptions<T> = {
   input: string;
   /** 答えの形。LLM への指定と、返ってきた値の検査の、両方に使う。 */
   schema: z.ZodType<T>;
+  /** 応答を待つ上限(ミリ秒)。長い文章を作ってもらうときなど、既定より長く待ちたい場合に指定する。 */
+  timeoutMs?: number;
 };
 
 /**
@@ -38,6 +40,7 @@ export async function generateJson<T>({
   instruction,
   input,
   schema,
+  timeoutMs = TIMEOUT_MS,
 }: GenerateJsonOptions<T>): Promise<T> {
   const { client, model } = createClient();
   const interaction = await client.interactions.create(
@@ -55,7 +58,7 @@ export async function generateJson<T>({
       // 読み取りは難しい作業ではないので、考える量を減らして、速く返してもらう
       generation_config: { thinking_level: "low" },
     },
-    { timeout: TIMEOUT_MS, maxRetries: 1 },
+    { timeout: timeoutMs, maxRetries: 1 },
   );
 
   // LLM の出力は、指定した形とは限らないので、検査してから使う

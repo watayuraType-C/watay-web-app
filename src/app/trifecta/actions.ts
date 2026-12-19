@@ -6,9 +6,16 @@
  */
 "use server";
 
-import type { ZodType } from "zod";
+import { z, type ZodType } from "zod";
+import { consumeRateLimit } from "@/lib/rate-limit";
+import {
+  DraftError,
+  generateDraft,
+  type Draft,
+} from "@/features/trifecta/ai-draft";
 import { requireTrifectaUser } from "@/features/trifecta/require-trifecta-user";
 import {
+  assertCanDraft,
   cancelRound,
   changeAdmin,
   closeRound,
@@ -20,6 +27,7 @@ import {
 } from "@/features/trifecta/repository";
 import {
   idSchema,
+  MAX_REQUEST_LENGTH,
   picksSchema,
   startRoundSchema,
   tableNameSchema,
@@ -91,6 +99,49 @@ export async function startRoundAction(
   return run(async (userId) => {
     await startRound(userId, id.value, input.value);
     return undefined;
+  });
+}
+
+/** AIに頼める回数。1人あたり、この時間のあいだに、この回数まで(費用の使いすぎを防ぐ)。 */
+const DRAFT_LIMIT = 5;
+const DRAFT_WINDOW_MS = 60_000;
+
+/**
+ * AIに、質問と選択肢7つの下書きを考えてもらう(管理者だけ)。
+ * 何も保存しない。返した下書きを画面のフォームに入れるのは、画面の側。
+ */
+export async function draftRoundAction(
+  tableId: unknown,
+  request: unknown,
+): Promise<ActionResult<Draft>> {
+  const id = validate(idSchema, tableId);
+  const text = validate(
+    z
+      .string()
+      .max(MAX_REQUEST_LENGTH, `希望は${MAX_REQUEST_LENGTH}文字までです`),
+    request,
+  );
+  if (!id.ok || !text.ok) {
+    await requireTrifectaUser();
+    return !text.ok ? text : { ok: false, error: "入力が正しくありません" };
+  }
+  return run(async (userId) => {
+    // 管理者であることと、出題待ちであることを確かめてから、費用のかかる呼び出しをする
+    await assertCanDraft(userId, id.value);
+    if (!consumeRateLimit(`draft:${userId}`, DRAFT_LIMIT, DRAFT_WINDOW_MS)) {
+      throw new TrifectaError(
+        "INVALID_STATE",
+        "短い時間に、何度も頼めません。少し待ってから、もう一度お試しください",
+      );
+    }
+    try {
+      return await generateDraft(text.value);
+    } catch (error) {
+      if (error instanceof DraftError) {
+        throw new TrifectaError("INVALID_STATE", error.message);
+      }
+      throw error;
+    }
   });
 }
 

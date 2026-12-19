@@ -36,6 +36,12 @@ function comparable(text: string): string {
   return text.normalize("NFKC").trim();
 }
 
+/**
+ * AIに頼む希望の文章の、最大文字数。長すぎる入力で、費用がふくらまないようにする。
+ * 画面(クライアント)からも使うので、サーバー専用のライブラリを読み込まない、このファイルに置く。
+ */
+export const MAX_REQUEST_LENGTH = 1000;
+
 /** 質問の最大文字数。長い文章の質問も出せるようにしている。 */
 export const MAX_QUESTION_LENGTH = 300;
 

@@ -9,6 +9,7 @@ import {
   changeAdmin,
   closeRound,
   getTableState,
+  assertCanDraft,
   joinOrCreateTable,
   joinTableById,
   LAST_SEEN_UPDATE_MS,
@@ -184,6 +185,27 @@ describe("参加リンク(テーブルのIDで参加)", () => {
     await expect(joinTableById(bulkUsers[3], tableId)).resolves.toEqual({
       tableId,
     });
+  });
+});
+
+describe("AIの下書きを頼めるか(assertCanDraft)", () => {
+  it("出題待ちのテーブルの管理者だけが、頼める", async () => {
+    const { tableId } = await joinOrCreateTable(admin, tableName("draft"));
+    await joinOrCreateTable(guest, tableName("draft"));
+    await expect(assertCanDraft(admin, tableId)).resolves.toBeUndefined();
+    await expectCode(assertCanDraft(guest, tableId), "NOT_ADMIN");
+    await expectCode(assertCanDraft(outsider, tableId), "NOT_MEMBER");
+  });
+
+  it("出題中は、頼めない", async () => {
+    const tableId = await newTable("draft-busy");
+    await startRound(admin, tableId, {
+      question: "Q",
+      options: ["a", "b", "c", "d", "e", "f", "g"],
+      ownerUserId: owner,
+      theme: "sky",
+    });
+    await expectCode(assertCanDraft(admin, tableId), "INVALID_STATE");
   });
 });
 
