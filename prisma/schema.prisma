@@ -26,6 +26,12 @@ model User {
   featureRoles UserFeatureRole[]
   ramenLogs    RamenLog[]
 
+  // trifecta(docs/trifecta/data-model.md)。管理者・メンバー・オーナー・回答の、それぞれの向き
+  trifectaAdminTables TrifectaTable[]  @relation("TrifectaAdmin")
+  trifectaMemberships TrifectaMember[]
+  trifectaOwnedRounds TrifectaRound[]  @relation("TrifectaRoundOwner")
+  trifectaPicks       TrifectaPick[]
+
   @@map("users")
 }
 
@@ -121,4 +127,92 @@ model RamenLog {
   @@index([userId, createdAt])
   @@index([userId, placeId])
   @@map("ramen_logs")
+}
+
+/// trifecta のテーブル(ゲームの部屋)。同名は同じテーブル(docs/trifecta/data-model.md)
+model TrifectaTable {
+  // URL に使うので、推測しにくい UUID にする
+  id          String   @id @default(uuid())
+  // 正規化(前後の空白除去・NFKC)した名前。同名のテーブルを作らないよう、一意にする
+  name        String   @unique
+  // 現在の管理者。メンバーの誰にでも変更できる(メンバーかの確認は、アプリ側で行う)
+  adminUserId String   @map("admin_user_id")
+  // WAITING(出題待ち) / ANSWERING(回答中) / REVEALED(発表済み)。値の検証は、アプリ側(Zod)
+  phase       String   @default("WAITING")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // 管理者のユーザーを、うっかり削除させないため Restrict(削除を拒否)にする
+  admin   User             @relation("TrifectaAdmin", fields: [adminUserId], references: [id], onDelete: Restrict)
+  members TrifectaMember[]
+  rounds  TrifectaRound[]
+
+  @@map("trifecta_tables")
+}
+
+/// テーブルのメンバー。一度入ったら、自動では抜けない
+model TrifectaMember {
+  tableId    String   @map("table_id")
+  userId     String   @map("user_id")
+  // 参加した時刻。「締め切り前に参加したか(未回答か不参加か)」の判定に使う
+  joinedAt   DateTime @default(now()) @map("joined_at")
+  // 最後に状態を取りに来た時刻。30秒以内ならオンラインと表示する
+  lastSeenAt DateTime @default(now()) @map("last_seen_at")
+
+  table TrifectaTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  user  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // 1人は、1つのテーブルに、1回だけ入れる
+  @@id([tableId, userId])
+  // 「このユーザーのテーブル」を、速く引くための索引
+  @@index([userId])
+  @@map("trifecta_members")
+}
+
+/// 1回のゲーム(1つの質問)
+model TrifectaRound {
+  id          String    @id @default(uuid())
+  tableId     String    @map("table_id")
+  // そのテーブルでの通し番号。最大のものが、現在の回
+  seq         Int
+  question    String
+  // 選択肢7個の文字列の配列。個数は、DBの CHECK 制約でも守る
+  options     Json
+  ownerUserId String    @map("owner_user_id")
+  // OPEN(回答中) / CLOSED(締め切り済み) / CANCELED(中止)。値の検証は、アプリ側(Zod)
+  status      String    @default("OPEN")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  closedAt    DateTime? @map("closed_at")
+
+  table TrifectaTable  @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  // 出題者のユーザーを、うっかり削除させないため Restrict にする
+  owner User           @relation("TrifectaRoundOwner", fields: [ownerUserId], references: [id], onDelete: Restrict)
+  picks TrifectaPick[]
+
+  // 同じテーブルで、同じ通し番号の回を、2つ作れないようにする
+  @@unique([tableId, seq])
+  @@map("trifecta_rounds")
+}
+
+/// 回ごとの、各ユーザーの回答。オーナーの行が正解
+model TrifectaPick {
+  roundId     String   @map("round_id")
+  userId      String   @map("user_id")
+  // 選択肢の番号(0〜6)を、1位・2位・3位の順に3つ。個数と範囲は、DBの CHECK 制約でも守る
+  picks       Int[]
+  submittedAt DateTime @default(now()) @map("submitted_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  // 的中の種類(SANRENTAN など)と獲得点。締め切り時に、トランザクション内で保存する。
+  // オーナーの行と、採点前は null
+  hitType     String?  @map("hit_type")
+  points      Int?
+
+  round TrifectaRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  user  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // 1人は、1つの回に、1つの回答だけを持てる
+  @@id([roundId, userId])
+  // 合計点を、ユーザーごとに集計するための索引
+  @@index([userId])
+  @@map("trifecta_picks")
 }
