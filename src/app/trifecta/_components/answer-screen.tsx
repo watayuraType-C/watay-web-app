@@ -1,28 +1,34 @@
 /**
- * 回答の画面。質問と7つの選択肢を表示し、タップで上位3つを順番に選ぶ。
+ * 回答の画面。質問と7つの選択肢を表示し、ドラッグ&ドロップで、上から1位〜7位に並べ替える。
+ * 採点の対象は上位3つだけ(4〜7位は、点数に影響しない)。
  * 管理者には、締め切りと、オーナー未回答のときの中止ボタンも表示する。
  */
 "use client";
 
 import { useRef, useState } from "react";
+import { OPTION_COUNT, TOP_COUNT } from "@/features/trifecta/scoring";
 import type { RoundView, TableStateView } from "@/features/trifecta/state";
 import {
   cancelRoundAction,
   closeRoundAction,
   submitPicksAction,
 } from "../actions";
+import { SortableList } from "./sortable-list";
 import { ErrorMessage, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./ui";
 import { useAction } from "./use-action";
 
-/** 3つの順位の枠。選択した選択肢の番号が入り、空きは null。 */
-type Slots = (number | null)[];
-
 /** 保存の状態。 */
-type SaveState = "idle" | "saving" | "saved" | "error";
+type SaveState = "idle" | "saving" | "error";
+
+/** 並びを、保存済みの並びと比べるための文字列にする。 */
+const keyOf = (order: readonly number[]) => order.join(",");
+
+/** 最初の並び(出題の順)。まだ回答していない人は、ここから並べ替える。 */
+const INITIAL_ORDER = Array.from({ length: OPTION_COUNT }, (_, i) => i);
 
 /**
  * 回答の画面を表示する。
- * `round.myPicks` は、最初の表示のときだけ使う(以降は、手元の選択を優先する。2秒ごとの更新で、選択中の内容が消えないように)。
+ * `round.myPicks` は、最初の表示のときだけ使う(以降は、手元の並びを優先する。2秒ごとの更新で、並べ替え中の内容が戻らないように)。
  */
 export function AnswerScreen({
   state,
@@ -35,12 +41,14 @@ export function AnswerScreen({
   isAdmin: boolean;
   refresh: () => Promise<void>;
 }) {
-  const [slots, setSlots] = useState<Slots>(() =>
-    [0, 1, 2].map((i) => round.myPicks?.[i] ?? null),
+  const [order, setOrder] = useState<number[]>(
+    () => round.myPicks ?? INITIAL_ORDER,
   );
-  const [saveState, setSaveState] = useState<SaveState>(
-    round.myPicks ? "saved" : "idle",
+  // 最後に保存できた並び。null なら、まだ回答していない
+  const [savedKey, setSavedKey] = useState<string | null>(
+    round.myPicks ? keyOf(round.myPicks) : null,
   );
+  const [saveState, setSaveState] = useState<SaveState>("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
   // 保存の完了が前後しても、古い結果で表示を上書きしないための番号
   const saveSeq = useRef(0);
@@ -51,18 +59,21 @@ export function AnswerScreen({
     state.members.find((m) => m.userId === round.ownerUserId)?.displayName ??
     "オーナー";
   const ownerAnswered = round.answeredUserIds.includes(round.ownerUserId);
-  const complete = slots.every((slot) => slot !== null);
+  const answered = savedKey !== null;
+  const dirty = keyOf(order) !== savedKey;
 
-  /** 3つ選び終えた回答を、サーバーへ保存する。 */
-  async function save(picks: Slots) {
+  /** いまの並びを、サーバーへ保存する。 */
+  async function save() {
     const seq = ++saveSeq.current;
+    const saving = order;
     setSaveState("saving");
     setSaveError(null);
     try {
-      const result = await submitPicksAction(state.table.id, picks);
+      const result = await submitPicksAction(state.table.id, saving);
       if (seq !== saveSeq.current) return;
       if (result.ok) {
-        setSaveState("saved");
+        setSavedKey(keyOf(saving));
+        setSaveState("idle");
         void refresh();
       } else {
         setSaveState("error");
@@ -75,22 +86,6 @@ export function AnswerScreen({
     }
   }
 
-  /** 選択肢をタップする。未選択なら、空いている一番上の順位に入れ、選択済みなら取り消す。 */
-  function tap(index: number) {
-    const next = [...slots];
-    const taken = next.indexOf(index);
-    if (taken >= 0) {
-      next[taken] = null;
-    } else {
-      const free = next.indexOf(null);
-      if (free < 0) return;
-      next[free] = index;
-    }
-    setSlots(next);
-    // 3つそろったときだけ保存する(途中の状態は、保存しない)
-    if (next.every((slot) => slot !== null)) void save(next);
-  }
-
   return (
     <div className="flex flex-col gap-4">
       <section className="rounded-xl bg-slate-900 p-4">
@@ -100,91 +95,63 @@ export function AnswerScreen({
           {isOwner ? (
             <>
               あなたが<b className="text-amber-300">出題者(オーナー)</b>です。
-              <b>自分の価値観</b>
-              で、上位3つを選んでください(これが正解になります)。
+              <b>自分の価値観</b>で、上から1位〜{OPTION_COUNT}
+              位に並べてください(上位{TOP_COUNT}つが正解になります)。
             </>
           ) : (
             <>
               <b className="text-amber-300">{ownerName}</b>
-              さんの価値観を想像して、上位3つを順番に選んでください。
+              さんの価値観を想像して、上から1位〜{OPTION_COUNT}
+              位に並べてください(上位{TOP_COUNT}つが採点されます)。
             </>
           )}
         </p>
       </section>
 
-      <ul className="flex flex-col gap-2">
-        {round.options.map((option, index) => {
-          const rank = slots.indexOf(index) + 1; // 0 なら未選択
-          return (
-            <li key={index}>
-              <button
-                type="button"
-                onClick={() => tap(index)}
-                aria-pressed={rank > 0}
-                className={`flex min-h-14 w-full items-center gap-3 rounded-xl border-2 px-3 py-2 text-left text-base ${
-                  rank > 0
-                    ? "border-amber-400 bg-amber-400/15"
-                    : "border-slate-700 bg-slate-900 hover:bg-slate-800"
-                }`}
-              >
-                <span
-                  className={`flex size-9 shrink-0 items-center justify-center rounded-full font-black ${
-                    rank > 0
-                      ? "bg-amber-400 text-slate-950"
-                      : "border border-slate-600 text-transparent"
-                  }`}
-                >
-                  {rank > 0 ? rank : "・"}
-                </span>
-                <span className="min-w-0 flex-1 break-words">{option}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <SortableList
+        order={order}
+        labels={round.options}
+        topCount={TOP_COUNT}
+        dividerLabel={`ここまでが採点の対象(上位${TOP_COUNT}つ)`}
+        onChange={setOrder}
+      />
 
+      <button
+        type="button"
+        onClick={() => void save()}
+        disabled={saveState === "saving" || (answered && !dirty)}
+        className={PRIMARY_BUTTON}
+      >
+        {saveState === "saving"
+          ? "保存しています…"
+          : answered
+            ? "変更を保存"
+            : "この順番で回答する"}
+      </button>
       <p role="status" className="min-h-6 text-center text-sm text-slate-300">
-        {saveState === "saving" && "保存しています…"}
-        {saveState === "saved" &&
-          complete &&
+        {!answered && "≡ をつかんで動かすか、↑↓ で、並べ替えてください"}
+        {answered &&
+          !dirty &&
           "回答しました。締め切りまで、何度でも変更できます"}
-        {saveState === "idle" &&
-          "タップで、1位 → 2位 → 3位の順に選びます(もう一度タップで取り消し)"}
-        {saveState !== "saving" &&
-          !complete &&
-          saveState !== "idle" &&
-          "3つ選ぶと保存されます(保存済みの回答は、そのままです)"}
+        {answered && dirty && "並びが、まだ保存されていません"}
       </p>
-      {saveState === "error" && (
-        <div>
-          <ErrorMessage message={saveError} />
-          {complete && (
-            <button
-              type="button"
-              onClick={() => void save(slots)}
-              className={`${SECONDARY_BUTTON} mt-2`}
-            >
-              もう一度保存する
-            </button>
-          )}
-        </div>
-      )}
+      {saveState === "error" && <ErrorMessage message={saveError} />}
 
       <section>
         <h2 className="mb-2 text-sm text-slate-300">回答済みの人</h2>
         <ul className="flex flex-wrap gap-2">
           {state.members.map((member) => {
-            const answered = round.answeredUserIds.includes(member.userId);
+            const done = round.answeredUserIds.includes(member.userId);
             return (
               <li
                 key={member.userId}
                 className={`rounded-full px-3 py-1 text-sm ${
-                  answered
+                  done
                     ? "bg-emerald-900 text-emerald-100"
                     : "bg-slate-800 text-slate-400"
                 }`}
               >
-                {answered ? "✓ " : ""}
+                {done ? "✓ " : ""}
                 {member.displayName}
                 {member.userId === round.ownerUserId ? "(オーナー)" : ""}
               </li>
