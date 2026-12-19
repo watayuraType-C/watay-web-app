@@ -10,6 +10,7 @@ import {
   closeRound,
   getTableState,
   joinOrCreateTable,
+  joinTableById,
   LAST_SEEN_UPDATE_MS,
   nextGame,
   startRound,
@@ -152,6 +153,37 @@ describe("テーブルへの参加", () => {
     expect(await prisma.trifectaMember.count({ where: { tableId } })).toBe(
       MAX_MEMBERS,
     );
+  });
+});
+
+describe("参加リンク(テーブルのIDで参加)", () => {
+  it("メンバーになれる。もう一度開いても、増えない", async () => {
+    const { tableId } = await joinOrCreateTable(admin, tableName("link"));
+    await expect(joinTableById(guest, tableId)).resolves.toEqual({ tableId });
+    await joinTableById(guest, tableId);
+    expect(await prisma.trifectaMember.count({ where: { tableId } })).toBe(2);
+  });
+
+  it("存在しないIDでは、テーブルを作らず、見つからないエラーになる", async () => {
+    const before = await prisma.trifectaTable.count();
+    await expectCode(
+      joinTableById(guest, "00000000-0000-4000-8000-000000000000"),
+      "NOT_FOUND",
+    );
+    expect(await prisma.trifectaTable.count()).toBe(before);
+  });
+
+  it("満員なら入れない。すでにメンバーの人は、開き直せる", async () => {
+    const name = tableName("linkfull");
+    const { tableId } = await joinOrCreateTable(bulkUsers[0], name);
+    for (const u of bulkUsers.slice(1)) await joinTableById(u, tableId);
+    expect(await prisma.trifectaMember.count({ where: { tableId } })).toBe(
+      MAX_MEMBERS,
+    );
+    await expectCode(joinTableById(outsider, tableId), "TABLE_FULL");
+    await expect(joinTableById(bulkUsers[3], tableId)).resolves.toEqual({
+      tableId,
+    });
   });
 });
 

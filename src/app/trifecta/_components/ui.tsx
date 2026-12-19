@@ -3,6 +3,7 @@
  * スマホの縦画面が前提なので、幅は最大480pxで中央に寄せる。長文が読みやすいように、広い画面では640pxまで広げる。
  * 色は、カラーモードごとの CSS 変数(globals.css の `tf-*`)を使うので、モードを変えると、全部の部品の色が変わる。
  */
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { DEFAULT_THEME, type ThemeId } from "@/features/trifecta/themes";
 import { Backdrop } from "./backdrop";
@@ -25,10 +26,78 @@ export function Screen({
       className="relative min-h-dvh overflow-x-clip bg-tf-bg text-tf-text"
     >
       <Backdrop theme={theme} />
-      <main className="relative z-10 mx-auto flex w-full max-w-[480px] sm:max-w-[640px] flex-col px-4 pb-12">
+      <SiteHeader />
+      <main className="relative z-10 mx-auto flex w-full max-w-[480px] flex-col px-4 pb-12 sm:max-w-[640px]">
         {children}
       </main>
     </div>
+  );
+}
+
+/**
+ * trifecta の全画面に共通のヘッダー。左にロゴ(trifecta の入口へ)、右にアプリ全体のトップページへのリンクを置く。
+ * どのカラーモードでも映えるように、背景は暗い色のバーにして、画面の端から端まで広げる。
+ * ゲーム中は、このすぐ下に、テーブルの情報(テーブル名・管理者・人数)の枠が続く。
+ */
+function SiteHeader() {
+  return (
+    <header className="relative z-20 border-b border-white/10 bg-slate-950/85 pt-[env(safe-area-inset-top)] shadow-lg shadow-black/20 backdrop-blur-xl">
+      <div className="mx-auto flex h-14 w-full max-w-[480px] items-center justify-between gap-3 px-4 sm:max-w-[640px]">
+        <Link
+          href="/trifecta"
+          aria-label="TRIFECTA の入口へ"
+          className="flex items-center gap-2"
+        >
+          {/* 表彰台(2位・1位・3位)をかたどった、3本の棒。ロゴの印。色は、モードの明るい色(紙吹雪と同じ) */}
+          <svg aria-hidden viewBox="0 0 24 24" className="h-6 w-6" fill="none">
+            <rect
+              x="1"
+              y="10"
+              width="6.5"
+              height="13"
+              rx="1.5"
+              fill="var(--tf-k2)"
+              opacity="0.8"
+            />
+            <rect
+              x="8.75"
+              y="2"
+              width="6.5"
+              height="21"
+              rx="1.5"
+              fill="var(--tf-k1)"
+            />
+            <rect
+              x="16.5"
+              y="14"
+              width="6.5"
+              height="9"
+              rx="1.5"
+              fill="var(--tf-k3)"
+              opacity="0.7"
+            />
+          </svg>
+          {/* 暗い背景の上なので、白から、モードの明るい色へ変わる文字にする */}
+          <span className="bg-linear-to-r from-white via-[var(--tf-k1)] to-white bg-clip-text text-2xl font-black tracking-[0.14em] text-transparent">
+            TRIFECTA
+          </span>
+        </Link>
+        {/* ラーメンコンシェルジュのヘッダーと同じく、アプリ全体のトップへ戻る出口を右に置く */}
+        <Link
+          href="/"
+          aria-label="watay web app のトップページへ"
+          className="flex min-h-9 items-center gap-1.5 rounded-full border border-white/15 px-3 text-xs font-bold text-white/80 transition hover:bg-white/10 hover:text-white"
+        >
+          <span aria-hidden>⌂</span>
+          watay web app
+        </Link>
+      </div>
+      {/* ヘッダーの下端を飾る、モードの色の細い光の線 */}
+      <div
+        aria-hidden
+        className="absolute inset-x-0 -bottom-px h-px bg-linear-to-r from-transparent via-[var(--tf-k1)] to-transparent opacity-80"
+      />
+    </header>
   );
 }
 

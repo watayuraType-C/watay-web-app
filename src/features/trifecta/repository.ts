@@ -116,6 +116,43 @@ async function requireAdmin(tx: Tx, tableId: string, userId: string) {
 }
 
 /**
+ * テーブルのメンバーにする(すでにメンバーなら、何もしない)。上限(30人)を超えるなら、満員のエラーにする。
+ * 人数の確認と追加の間に、他の人が入らないように、テーブルの行をロックする。
+ */
+async function addMember(
+  tx: Prisma.TransactionClient,
+  tableId: string,
+  userId: string,
+) {
+  await lockTable(tx, tableId);
+  const member = await tx.trifectaMember.findUnique({
+    where: { tableId_userId: { tableId, userId } },
+  });
+  if (member) return;
+
+  const count = await tx.trifectaMember.count({ where: { tableId } });
+  if (count >= MAX_MEMBERS) {
+    throw new TrifectaError("TABLE_FULL", "このテーブルは満員です");
+  }
+  await tx.trifectaMember.create({ data: { tableId, userId } });
+}
+
+/**
+ * 参加リンク(テーブルのID)から、既存のテーブルに参加する。
+ * 名前では新しいテーブルを作ってしまうので、リンクからは作らない(無ければ「見つからない」)。
+ */
+export async function joinTableById(userId: string, tableId: string) {
+  return prisma.$transaction(async (tx) => {
+    const table = await tx.trifectaTable.findUnique({ where: { id: tableId } });
+    if (!table) {
+      throw new TrifectaError("NOT_FOUND", "テーブルが見つかりません");
+    }
+    await addMember(tx, table.id, userId);
+    return { tableId: table.id };
+  });
+}
+
+/**
  * 名前のテーブルに入る。無ければ新しく作り、作った人が管理者になる。
  * すでにメンバーなら、何もせず、そのテーブルを返す。
  * 返す `created` は、新しく作ったかどうか。
@@ -139,22 +176,7 @@ export async function joinOrCreateTable(userId: string, rawName: string) {
           return { tableId: table.id, created: true };
         }
 
-        // 人数の確認と追加の間に、他の人が入らないように、テーブルをロックする
-        await lockTable(tx, existing.id);
-        const member = await tx.trifectaMember.findUnique({
-          where: { tableId_userId: { tableId: existing.id, userId } },
-        });
-        if (member) return { tableId: existing.id, created: false };
-
-        const count = await tx.trifectaMember.count({
-          where: { tableId: existing.id },
-        });
-        if (count >= MAX_MEMBERS) {
-          throw new TrifectaError("TABLE_FULL", "このテーブルは満員です");
-        }
-        await tx.trifectaMember.create({
-          data: { tableId: existing.id, userId },
-        });
+        await addMember(tx, existing.id, userId);
         return { tableId: existing.id, created: false };
       });
     } catch (error) {
