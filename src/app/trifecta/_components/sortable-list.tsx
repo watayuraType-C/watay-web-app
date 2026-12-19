@@ -175,17 +175,17 @@ export function SortableList({
                 ? `translateY(${dragShift}px) scale(1.02)`
                 : undefined,
             }}
-            className={`flex min-h-14 select-none items-center gap-2 rounded-xl border-2 py-2 pr-1 pl-3 ${
+            className={`flex min-h-14 select-none items-center gap-2 rounded-2xl border-2 py-2 pr-1 pl-3 backdrop-blur-md transition-colors ${
               isTop
-                ? "border-amber-400 bg-amber-400/15"
-                : "border-slate-700 bg-slate-900"
+                ? "border-tf-accent bg-tf-accent/12 shadow-sm"
+                : "border-tf-line bg-tf-surface/70"
             } ${dragging ? "relative z-10 shadow-2xl shadow-black/60" : ""}`}
           >
             <span
               className={`flex size-9 shrink-0 items-center justify-center rounded-full font-black ${
                 isTop
-                  ? "bg-amber-400 text-slate-950"
-                  : "bg-slate-800 text-slate-400"
+                  ? "bg-tf-accent text-tf-on-accent shadow"
+                  : "bg-tf-surface2 text-tf-muted"
               }`}
             >
               {index + 1}
@@ -196,7 +196,7 @@ export function SortableList({
               onClick={() => step(item, -1)}
               disabled={index === 0}
               aria-label={`${label}を1つ上へ(いま${index + 1}位)`}
-              className="size-10 shrink-0 rounded-lg text-lg hover:bg-slate-800 disabled:opacity-25"
+              className="size-10 shrink-0 rounded-lg text-lg hover:bg-tf-surface2 disabled:opacity-25"
             >
               ↑
             </button>
@@ -205,7 +205,7 @@ export function SortableList({
               onClick={() => step(item, 1)}
               disabled={index === order.length - 1}
               aria-label={`${label}を1つ下へ(いま${index + 1}位)`}
-              className="size-10 shrink-0 rounded-lg text-lg hover:bg-slate-800 disabled:opacity-25"
+              className="size-10 shrink-0 rounded-lg text-lg hover:bg-tf-surface2 disabled:opacity-25"
             >
               ↓
             </button>
@@ -218,7 +218,7 @@ export function SortableList({
               onPointerUp={endDrag}
               onPointerCancel={endDrag}
               onLostPointerCapture={endDrag}
-              className={`size-11 shrink-0 touch-none rounded-lg text-2xl text-slate-300 hover:bg-slate-800 ${
+              className={`size-11 shrink-0 touch-none rounded-lg text-2xl text-tf-muted hover:bg-tf-surface2 ${
                 dragging ? "cursor-grabbing" : "cursor-grab"
               }`}
             >
@@ -232,11 +232,11 @@ export function SortableList({
         ref={dividerRef}
         aria-hidden
         style={{ order: topCount * 2 - 1 }}
-        className="flex items-center gap-2 text-xs text-amber-300"
+        className="flex items-center gap-2 text-xs font-bold text-tf-ink"
       >
-        <span className="h-px flex-1 bg-amber-400/50" />
+        <span className="h-px flex-1 bg-tf-accent/50" />
         {dividerLabel}
-        <span className="h-px flex-1 bg-amber-400/50" />
+        <span className="h-px flex-1 bg-tf-accent/50" />
       </li>
     </ol>
   );

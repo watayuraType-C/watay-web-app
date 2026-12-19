@@ -14,7 +14,7 @@ import {
   submitPicksAction,
 } from "../actions";
 import { SortableList } from "./sortable-list";
-import { ErrorMessage, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./ui";
+import { CARD, ErrorMessage, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./ui";
 import { useAction } from "./use-action";
 
 /** 保存の状態。 */
@@ -88,19 +88,21 @@ export function AnswerScreen({
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="rounded-xl bg-slate-900 p-4">
-        <p className="text-xs text-slate-400">第{round.seq}問</p>
-        <p className="mt-1 text-xl font-bold leading-snug">{round.question}</p>
-        <p className="mt-3 text-sm text-slate-300">
+      <section className={`${CARD} p-4`}>
+        <p className="text-xs font-bold tracking-widest text-tf-muted">
+          第{round.seq}問
+        </p>
+        <p className="mt-1 text-xl font-black leading-snug">{round.question}</p>
+        <p className="mt-3 text-sm text-tf-muted">
           {isOwner ? (
             <>
-              あなたが<b className="text-amber-300">出題者(オーナー)</b>です。
+              あなたが<b className="text-tf-ink">出題者(オーナー)</b>です。
               <b>自分の価値観</b>で、上から1位〜{OPTION_COUNT}
               位に並べてください(上位{TOP_COUNT}つが正解になります)。
             </>
           ) : (
             <>
-              <b className="text-amber-300">{ownerName}</b>
+              <b className="text-tf-ink">{ownerName}</b>
               さんの価値観を想像して、上から1位〜{OPTION_COUNT}
               位に並べてください(上位{TOP_COUNT}つが採点されます)。
             </>
@@ -128,7 +130,7 @@ export function AnswerScreen({
             ? "変更を保存"
             : "この順番で回答する"}
       </button>
-      <p role="status" className="min-h-6 text-center text-sm text-slate-300">
+      <p role="status" className="min-h-6 text-center text-sm text-tf-muted">
         {!answered && "≡ をつかんで動かすか、↑↓ で、並べ替えてください"}
         {answered &&
           !dirty &&
@@ -138,7 +140,7 @@ export function AnswerScreen({
       {saveState === "error" && <ErrorMessage message={saveError} />}
 
       <section>
-        <h2 className="mb-2 text-sm text-slate-300">回答済みの人</h2>
+        <h2 className="mb-2 text-sm font-bold text-tf-muted">回答済みの人</h2>
         <ul className="flex flex-wrap gap-2">
           {state.members.map((member) => {
             const done = round.answeredUserIds.includes(member.userId);
@@ -147,8 +149,8 @@ export function AnswerScreen({
                 key={member.userId}
                 className={`rounded-full px-3 py-1 text-sm ${
                   done
-                    ? "bg-emerald-900 text-emerald-100"
-                    : "bg-slate-800 text-slate-400"
+                    ? "bg-tf-accent/20 font-bold text-tf-ink"
+                    : "bg-tf-surface2/70 text-tf-muted"
                 }`}
               >
                 {done ? "✓ " : ""}
@@ -161,8 +163,8 @@ export function AnswerScreen({
       </section>
 
       {isAdmin && (
-        <section className="flex flex-col gap-2 border-t border-slate-800 pt-4">
-          <h2 className="text-sm text-slate-300">管理者の操作</h2>
+        <section className="flex flex-col gap-2 border-t border-tf-line pt-4">
+          <h2 className="text-sm font-bold text-tf-muted">管理者の操作</h2>
           <button
             type="button"
             disabled={!ownerAnswered || control.busy}
@@ -181,7 +183,7 @@ export function AnswerScreen({
           </button>
           {!ownerAnswered && (
             <>
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-tf-muted">
                 オーナーが回答するまで、締め切れません。
               </p>
               <button

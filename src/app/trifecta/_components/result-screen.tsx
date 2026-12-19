@@ -28,20 +28,20 @@ export function ResultScreen({
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="text-xl font-bold">第{round.seq}問の結果</h2>
+      <h2 className="text-xl font-black">第{round.seq}問の結果</h2>
 
       <ol className="flex flex-col gap-2">
         {(round.results ?? []).map((row) => (
           <li
             key={row.userId}
-            className={`rounded-xl px-3 py-3 ${
+            className={`tf-glass rounded-2xl px-3 py-3 ${
               row.userId === state.me
-                ? "border border-amber-400 bg-amber-400/10"
-                : "bg-slate-900"
+                ? "border-2 border-tf-accent bg-tf-accent/10"
+                : ""
             }`}
           >
             <div className="flex items-center gap-3">
-              <span className="w-7 text-center text-lg font-black text-amber-300">
+              <span className="w-7 text-center text-lg font-black text-tf-ink">
                 {row.rank}
               </span>
               <span className="min-w-0 flex-1 truncate font-bold">
@@ -51,7 +51,7 @@ export function ResultScreen({
                 {row.newTotal}点
               </span>
             </div>
-            <p className="mt-1 pl-10 text-sm text-slate-300">
+            <p className="mt-1 pl-10 text-sm text-tf-muted">
               これまで {row.previousTotal}点 ／ 今回{" "}
               {row.kind === "SCORED"
                 ? `+${row.points}点(${HIT_LABEL[row.hitType ?? "NONE"]})`
@@ -64,7 +64,7 @@ export function ResultScreen({
       </ol>
 
       {isAdmin && (
-        <section className="flex flex-col gap-2 border-t border-slate-800 pt-4">
+        <section className="flex flex-col gap-2 border-t border-tf-line pt-4">
           <button
             type="button"
             disabled={busy}

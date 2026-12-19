@@ -21,13 +21,13 @@ export default async function TrifectaNoPermissionPage() {
 
   return (
     <Screen>
-      <p className="pt-24 text-center leading-relaxed">
+      <p className="tf-glass mt-24 rounded-2xl px-5 py-6 text-center leading-relaxed">
         trifecta を使用する権限がありません。
         <br />
         管理者に問い合わせてください。
       </p>
       <p className="mt-8 text-center">
-        <Link href="/" className="underline">
+        <Link href="/" className="text-tf-ink underline">
           トップページへ戻る
         </Link>
       </p>

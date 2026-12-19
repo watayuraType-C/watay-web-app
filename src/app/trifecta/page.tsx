@@ -13,12 +13,17 @@ export default async function TrifectaEntryPage() {
 
   return (
     <Screen>
-      <h1 className="pt-12 text-center text-4xl font-black tracking-widest">
-        TRIFECTA
-      </h1>
-      <p className="mt-2 text-center text-sm text-slate-400">
-        オーナーの価値観を、当てよう
-      </p>
+      <div className="pt-20 text-center">
+        <p className="text-xs tracking-[0.35em] text-tf-muted">
+          GUESS THE TOP 3
+        </p>
+        <h1 className="tf-title mt-3 text-5xl font-black tracking-[0.12em]">
+          TRIFECTA
+        </h1>
+        <p className="mt-3 text-sm text-tf-muted">
+          オーナーの価値観を、当てよう
+        </p>
+      </div>
       <JoinForm />
     </Screen>
   );

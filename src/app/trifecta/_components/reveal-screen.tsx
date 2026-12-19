@@ -18,7 +18,7 @@ import {
   prefersReducedMotion,
   STEP_TIMES_MS,
 } from "./reveal-effects";
-import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "./ui";
+import { CARD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./ui";
 
 /** 画面の持ち主が決める、演出の流し方。`id` を変えると、演出が最初からやり直しになる。 */
 type Run = { animate: boolean; id: number };
@@ -98,16 +98,18 @@ function RevealShow({
       {animate && finished && !reduced && effect.flash && (
         <div
           aria-hidden
-          className="pointer-events-none fixed inset-0 z-30 animate-trifecta-flash bg-amber-100"
+          className="pointer-events-none fixed inset-0 z-30 animate-trifecta-flash bg-tf-surface"
         />
       )}
       {animate && finished && !reduced && effect.confetti > 0 && (
         <Confetti count={effect.confetti} />
       )}
 
-      <section className="rounded-xl bg-slate-900 p-4">
-        <p className="text-xs text-slate-400">第{round.seq}問の正解</p>
-        <p className="mt-1 font-bold">{round.question}</p>
+      <section className={`${CARD} p-4`}>
+        <p className="text-xs font-bold tracking-widest text-tf-muted">
+          第{round.seq}問の正解
+        </p>
+        <p className="mt-1 font-black">{round.question}</p>
         {/* 1位 → 3位の並びで置き、明かす順番は、3位 → 2位 → 1位。明かす前は伏せて、位置は動かさない */}
         <ol className="mt-3 flex flex-col gap-2">
           {[0, 1, 2].map((index) => {
@@ -120,13 +122,13 @@ function RevealShow({
                 key={rank}
                 className={`flex items-center gap-3 rounded-lg px-3 ${
                   isFirst ? "min-h-16 text-lg" : "min-h-12"
-                } ${revealed ? "bg-slate-800" : "bg-slate-800/40"} ${
+                } ${revealed ? "bg-tf-surface2" : "bg-tf-surface2/40"} ${
                   revealed && isFirst && animate
                     ? motion("animate-trifecta-glow")
                     : ""
                 }`}
               >
-                <span className="font-black text-amber-300">{rank}位</span>
+                <span className="font-black text-tf-ink">{rank}位</span>
                 {revealed ? (
                   <span
                     className={`break-words font-bold ${
@@ -136,7 +138,7 @@ function RevealShow({
                     {round.options[ownerPicks[index]]}
                   </span>
                 ) : (
-                  <span aria-hidden className="text-slate-600">
+                  <span aria-hidden className="text-tf-muted/60">
                     ？？？
                   </span>
                 )}
@@ -148,7 +150,7 @@ function RevealShow({
 
       {finished && mine && (
         <section
-          className={`rounded-xl bg-slate-900 p-5 text-center ${
+          className={`${CARD} p-5 text-center ${
             animate && effect.glow ? motion("animate-trifecta-glow") : ""
           }`}
         >
@@ -206,7 +208,7 @@ function RevealShow({
         <button
           type="button"
           onClick={() => setStep(FINAL_STEP)}
-          className="self-center py-3 text-sm text-slate-400 underline"
+          className="self-center py-3 text-sm text-tf-muted underline"
         >
           スキップ
         </button>

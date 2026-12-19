@@ -2,15 +2,8 @@
  * 紙吹雪。CSSのアニメーションだけで、画面の上から降らせる(ライブラリは使わない)。
  */
 
-/** 紙吹雪の色。Tailwind がクラスを見つけられるように、完全な名前で書く。 */
-const COLORS = [
-  "bg-amber-400",
-  "bg-rose-400",
-  "bg-sky-400",
-  "bg-emerald-400",
-  "bg-fuchsia-400",
-  "bg-yellow-200",
-];
+/** 紙吹雪の色。カラーモードごとに決まっている(CSS 変数 `--tf-k1`〜`--tf-k4`。theme-styles.ts)。 */
+const COLORS = ["var(--tf-k1)", "var(--tf-k2)", "var(--tf-k3)", "var(--tf-k4)"];
 
 /**
  * 番号から、0以上1未満の、毎回同じ「ばらつきのある値」を作る。
@@ -37,8 +30,9 @@ export function Confetti({ count }: { count: number }) {
         return (
           <span
             key={i}
-            className={`absolute top-0 block rounded-[2px] ${COLORS[i % COLORS.length]}`}
+            className="absolute top-0 block rounded-[2px]"
             style={{
+              background: COLORS[i % COLORS.length],
               left: `${scatter(i, 3) * 100}%`,
               width: `${6 + scatter(i, 4) * 6}px`,
               height: `${10 + scatter(i, 5) * 8}px`,

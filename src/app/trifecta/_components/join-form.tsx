@@ -6,7 +6,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { joinTable } from "../actions";
-import { ErrorMessage, INPUT, PRIMARY_BUTTON } from "./ui";
+import { CARD, ErrorMessage, INPUT, PRIMARY_BUTTON } from "./ui";
 
 /**
  * 「入る」を押すと、同じ名前のテーブルへ参加する(無ければ新しく作る)。成功したら、ゲーム画面へ移る。
@@ -37,8 +37,8 @@ export function JoinForm() {
   }
 
   return (
-    <form onSubmit={submit} className="mt-10 flex flex-col gap-3">
-      <label htmlFor="table-name" className="text-sm text-slate-300">
+    <form onSubmit={submit} className={`${CARD} mt-10 flex flex-col gap-3 p-5`}>
+      <label htmlFor="table-name" className="text-sm font-bold text-tf-muted">
         テーブル名
       </label>
       <input
@@ -50,7 +50,7 @@ export function JoinForm() {
         autoComplete="off"
         className={INPUT}
       />
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-tf-muted">
         同じ名前を入れた人と、同じテーブルになります。
       </p>
       <button
