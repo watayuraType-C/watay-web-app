@@ -36,21 +36,26 @@ function comparable(text: string): string {
   return text.normalize("NFKC").trim();
 }
 
+/** 質問の最大文字数。長い文章の質問も出せるようにしている。 */
+export const MAX_QUESTION_LENGTH = 300;
+
+/** 選択肢1つの最大文字数。文章の選択肢も出せるようにしている。 */
+export const MAX_OPTION_LENGTH = 300;
+
 /** 出題の内容。質問、選択肢7個(空欄・重複なし)、オーナー。 */
 export const startRoundSchema = z.object({
   question: z
     .string()
     .trim()
     .min(1, "質問を入力してください")
-    .max(100, "質問は100文字までです"),
+    .max(MAX_QUESTION_LENGTH, `質問は${MAX_QUESTION_LENGTH}文字までです`),
   options: z
     .array(
       z
         .string()
         .trim()
         .min(1, "空欄の選択肢があります")
-        // 文章の選択肢もあるため、長めにしている
-        .max(200, "選択肢は200文字までです"),
+        .max(MAX_OPTION_LENGTH, `選択肢は${MAX_OPTION_LENGTH}文字までです`),
     )
     .length(OPTION_COUNT, `選択肢は${OPTION_COUNT}個です`)
     .refine(

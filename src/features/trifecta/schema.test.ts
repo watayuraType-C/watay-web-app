@@ -45,7 +45,6 @@ describe("出題", () => {
 
   it.each([
     ["質問が空", { question: " " }],
-    ["質問が101文字", { question: "あ".repeat(101) }],
     ["選択肢が6個", { options: valid.options.slice(0, 6) }],
     ["選択肢が8個", { options: [...valid.options, "x"] }],
     [
@@ -61,9 +60,10 @@ describe("出題", () => {
       { options: ["ａ", "夏", "秋", "冬", "梅雨", "初夏", "a"] },
     ],
     [
-      "201文字の選択肢",
-      { options: ["あ".repeat(201), ...valid.options.slice(1)] },
+      "301文字の選択肢",
+      { options: ["あ".repeat(301), ...valid.options.slice(1)] },
     ],
+    ["301文字の質問", { question: "あ".repeat(301) }],
     ["オーナーが空", { ownerUserId: "" }],
   ])("%s は拒否する", (_name, override) => {
     expect(startRoundSchema.safeParse({ ...valid, ...override }).success).toBe(
@@ -71,8 +71,19 @@ describe("出題", () => {
     );
   });
 
-  it("200文字の選択肢は通す(文章の選択肢もある)", () => {
-    const options = ["あ".repeat(200), ...valid.options.slice(1)];
+  it("300文字の質問と選択肢は通す(長文の出題もある)", () => {
+    const options = ["あ".repeat(300), ...valid.options.slice(1)];
+    expect(
+      startRoundSchema.safeParse({
+        ...valid,
+        question: "あ".repeat(300),
+        options,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("改行を含む文章も通す", () => {
+    const options = ["一行目\n二行目", ...valid.options.slice(1)];
     expect(startRoundSchema.safeParse({ ...valid, options }).success).toBe(
       true,
     );
