@@ -13,6 +13,7 @@ import type { ThemeId } from "@/features/trifecta/themes";
 import { OPTION_COUNT } from "@/features/trifecta/scoring";
 import type { TableStateView } from "@/features/trifecta/state";
 import { startRoundAction } from "../actions";
+import { AiDraftPanel } from "./ai-draft-panel";
 import { ThemePicker } from "./theme-picker";
 import { CARD, ErrorMessage, INPUT, PRIMARY_BUTTON, TEXTAREA } from "./ui";
 import { useAction } from "./use-action";
@@ -91,6 +92,15 @@ function StartForm({
       className={`${CARD} flex flex-col gap-3 p-4`}
     >
       <h2 className="text-lg font-black">出題する</h2>
+
+      <AiDraftPanel
+        tableId={state.table.id}
+        hasContent={touched}
+        onApply={(draft) => {
+          setQuestion(draft.question);
+          setOptions(draft.options);
+        }}
+      />
 
       <label className="text-xs font-bold text-tf-muted" htmlFor="question">
         質問

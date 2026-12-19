@@ -116,6 +116,22 @@ async function requireAdmin(tx: Tx, tableId: string, userId: string) {
 }
 
 /**
+ * そのユーザーが、出題待ち(`WAITING`)のテーブルの管理者であることを確かめる。
+ * AIによる出題の下書きなど、状態を変えない、管理者だけの操作の前に使う。
+ */
+export async function assertCanDraft(userId: string, tableId: string) {
+  await prisma.$transaction(async (tx) => {
+    const table = await requireAdmin(tx, tableId, userId);
+    if (table.phase !== "WAITING") {
+      throw new TrifectaError(
+        "INVALID_STATE",
+        "出題待ちのときだけ、問題を考えられます",
+      );
+    }
+  });
+}
+
+/**
  * テーブルのメンバーにする(すでにメンバーなら、何もしない)。上限(30人)を超えるなら、満員のエラーにする。
  * 人数の確認と追加の間に、他の人が入らないように、テーブルの行をロックする。
  */

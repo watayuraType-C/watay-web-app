@@ -36,6 +36,12 @@ function comparable(text: string): string {
   return text.normalize("NFKC").trim();
 }
 
+/**
+ * AIに頼む希望の文章の、最大文字数。長すぎる入力で、費用がふくらまないようにする。
+ * 画面(クライアント)からも使うので、サーバー専用のライブラリを読み込まない、このファイルに置く。
+ */
+export const MAX_REQUEST_LENGTH = 1000;
+
 /** 質問の最大文字数。長い文章の質問も出せるようにしている。 */
 export const MAX_QUESTION_LENGTH = 300;
 
@@ -62,7 +68,8 @@ export const startRoundSchema = z.object({
       (options) => new Set(options.map(comparable)).size === options.length,
       "同じ選択肢があります",
     ),
-  ownerUserId: idSchema,
+  // 未選択のときに、画面にそのまま出る文なので、日本語にしている
+  ownerUserId: z.string().min(1, "オーナーを選んでください").max(100),
   // カラーモード。定義された種類だけを通す。省略されたら、既定のモード
   theme: z
     .enum(THEME_IDS, "カラーモードが正しくありません")
