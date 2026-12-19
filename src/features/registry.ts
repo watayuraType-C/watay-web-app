@@ -38,8 +38,20 @@ export const RAMEN_CONCIERGE: SpecialFeature = {
   roles: [NONE_ROLE, "user"],
 };
 
+/**
+ * trifecta(オーナーの価値観を当てるゲーム)。
+ * 役割は `user` のみ(`none` は使わない)。既定の役割は、デプロイ後に Admin 画面から設定する。
+ */
+export const TRIFECTA: SpecialFeature = {
+  key: "trifecta",
+  name: "trifecta",
+  path: "/trifecta",
+  kind: "special",
+  roles: ["user"],
+};
+
 /** 全機能の一覧。トップページのリンクと、管理画面の列は、ここから作る。 */
-export const FEATURES: readonly Feature[] = [RAMEN_CONCIERGE];
+export const FEATURES: readonly Feature[] = [RAMEN_CONCIERGE, TRIFECTA];
 
 /** 役割の割り当てが必要な機能(特殊機能)だけの一覧。 */
 export const SPECIAL_FEATURES = FEATURES.filter(
