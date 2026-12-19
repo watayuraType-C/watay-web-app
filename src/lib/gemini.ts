@@ -1,6 +1,6 @@
 /**
  * Gemini(Google の LLM)の呼び出し。LLM を使う処理は、このファイルを通す。
- * サーバー側でだけ使う。Places から取得した内容は、ここに渡さない(Google Maps の規約のため)。
+ * サーバー側でだけ使う。Places から取得した店名などは、検索の候補として、この呼び出しの間だけ渡す(保存しない)。
  */
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
@@ -62,13 +62,13 @@ export async function generateJson<T>({
   return schema.parse(JSON.parse(interaction.output_text ?? ""));
 }
 
-/** Web検索つきの回答。 */
-export type GroundedAnswer = {
-  /** 回答の文章。規約により、書き換えずに表示する。 */
-  text: string;
-  /** 回答の参照元。 */
+/** Web検索つきで、JSON で受け取った回答。 */
+export type GroundedJson<T> = {
+  /** 検査を通した、回答の中身。 */
+  data: T;
+  /** 回答の参照元。返らないこともある。 */
   sources: { title: string; url: string }[];
-  /** Google の検索候補(HTML)。規約により、回答と一緒に表示する。 */
+  /** Google の検索候補(HTML)。返らないこともある。 */
   suggestions: string[];
 };
 
@@ -84,10 +84,13 @@ type GroundedStep = {
 };
 
 /**
- * 応答から、回答、参照元、検索候補を取り出す。
- * どれかが欠けていると、規約どおりに表示できないので、例外にする。
+ * 応答から、JSON の回答、参照元、検索候補を取り出す。
+ * 回答が、指定した形でなければ、例外にする(参照元と候補は、無くても続ける)。
  */
-export function parseGroundedSteps(steps: GroundedStep[]): GroundedAnswer {
+export function parseGroundedJson<T>(
+  steps: GroundedStep[],
+  schema: z.ZodType<T>,
+): GroundedJson<T> {
   const blocks = steps
     .filter((step) => step.type === "model_output")
     .flatMap((step) => step.content ?? [])
@@ -108,27 +111,27 @@ export function parseGroundedSteps(steps: GroundedStep[]): GroundedAnswer {
     .flatMap((step) => step.result ?? [])
     .flatMap((item) => item.search_suggestions ?? []);
 
-  if (!text || sources.size === 0 || suggestions.length === 0) {
-    throw new Error("grounded answer is incomplete");
-  }
   return {
-    text,
+    // LLM の出力は、指定した形とは限らないので、検査してから使う
+    data: schema.parse(JSON.parse(text)),
     sources: [...sources].map(([url, title]) => ({ url, title })),
     suggestions,
   };
 }
 
 /**
- * Google 検索を使って回答してもらう。失敗した場合は例外にする。
- * 回答は、保存せず、別の呼び出しの材料にもしない(Gemini API の利用規約のため)。
+ * Google 検索を使って調べながら、JSON で答えてもらう。失敗した場合は例外にする。
+ * 回答は、保存しない(Gemini API の利用規約のため)。
  */
-export async function generateWithSearch({
+export async function generateGroundedJson<T>({
   instruction,
   input,
+  schema,
 }: {
   instruction: string;
   input: string;
-}): Promise<GroundedAnswer> {
+  schema: z.ZodType<T>;
+}): Promise<GroundedJson<T>> {
   const { client, model } = createClient();
   const interaction = await client.interactions.create(
     {
@@ -136,6 +139,11 @@ export async function generateWithSearch({
       system_instruction: instruction,
       input,
       tools: [{ type: "google_search" }],
+      response_format: {
+        type: "text",
+        mime_type: "application/json",
+        schema: z.toJSONSchema(schema),
+      },
       store: false,
       // 考える量を抑えて、待ち時間と検索の回数を減らす
       generation_config: { thinking_level: "low" },
@@ -143,5 +151,5 @@ export async function generateWithSearch({
     // 検索は回数に応じて料金がかかるので、自動ではやり直さない
     { timeout: SEARCH_TIMEOUT_MS, maxRetries: 0 },
   );
-  return parseGroundedSteps(interaction.steps as GroundedStep[]);
+  return parseGroundedJson(interaction.steps as GroundedStep[], schema);
 }

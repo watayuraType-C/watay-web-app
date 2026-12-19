@@ -78,10 +78,13 @@ export default function PrivacyPage() {
           に送ります。
         </p>
         <p className="mt-2">
-          お店を探すときは、入力された場所と気分、ご自身のラーメンの記録(料理名、
-          星、感想、味の特徴)を Gemini API に送り、Google
-          検索を利用して提案します。この検索の入力と回答は、Google に30日間
-          保存されます。氏名やメールアドレスは送りません。
+          お店を探すときは、入力された場所(現在地を使う場合は、ブラウザから取得した
+          おおよその位置情報)と、車での所要時間、気分、ご自身のラーメンの記録
+          (料理名、星、感想、味の特徴)を、Google の Places API、Routes API、
+          Gemini API に送ります。Gemini API には、地図で見つけた近くのお店の名前も
+          送り、Google 検索を利用して提案します。この検索の入力と回答は、Google に
+          30日間保存されます。位置情報は、本サービスのデータベースには保存しません。
+          氏名やメールアドレスは送りません。
         </p>
       </section>
 
@@ -97,7 +100,7 @@ export default function PrivacyPage() {
         <p>watanabe.yura.sy@gmail.com</p>
       </section>
 
-      <p className="text-sm text-gray-500">制定日: 2026年11月22日 / 改定日: 2026年12月13日</p>
+      <p className="text-sm text-gray-500">制定日: 2026年11月22日 / 改定日: 2026年12月19日</p>
     </main>
   );
 }
