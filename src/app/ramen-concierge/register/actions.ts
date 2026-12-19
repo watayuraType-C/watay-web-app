@@ -6,7 +6,11 @@
 
 import { z } from "zod";
 import { requireRamenUser } from "@/features/ramen/require-ramen-user";
-import { extractTaste, readFirstInput, type FirstInput } from "@/features/ramen/llm";
+import {
+  extractTaste,
+  readFirstInput,
+  type FirstInput,
+} from "@/features/ramen/llm";
 import { createLog } from "@/features/ramen/repository";
 import {
   EMPTY_TASTE,

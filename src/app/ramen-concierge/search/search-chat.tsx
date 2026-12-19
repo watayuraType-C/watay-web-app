@@ -5,7 +5,6 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { preload } from "react-dom";
 import {
   CURRENT_LOCATION_LABEL,
   DEFAULT_DRIVE_MINUTES,
@@ -20,7 +19,7 @@ import {
   ChatScreen,
   UserBubble,
 } from "../_components/chat-screen";
-import { BACKGROUND_IMAGES, type Mood } from "../_components/images";
+import type { Mood } from "../_components/images";
 import { findAreas, searchRamen } from "./actions";
 import { ResultCards } from "./result-cards";
 
@@ -61,11 +60,6 @@ export function SearchChat() {
   // 入力が必要になる前の質問(出発地・所要時間)を、順に積み上げて表示するための値
   const origin = "origin" in state ? state.origin : null;
   const minutes = "minutes" in state ? state.minutes : null;
-
-  // 表情が切り替わるときに待たせないように、背景を先に読み込む
-  Object.values(BACKGROUND_IMAGES).forEach((src) =>
-    preload(src, { as: "image" }),
-  );
 
   // 提案は長いので、回答が出たときは、回答の先頭が見えるようにする
   useEffect(() => {
