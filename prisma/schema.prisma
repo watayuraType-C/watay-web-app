@@ -198,7 +198,8 @@ model TrifectaRound {
 model TrifectaPick {
   roundId     String   @map("round_id")
   userId      String   @map("user_id")
-  // 選択肢の番号(0〜6)を、1位・2位・3位の順に3つ。個数と範囲は、DBの CHECK 制約でも守る
+  // 選択肢の番号(0〜6)を、1位〜7位の順に、7つ全部並べたもの。採点に使うのは先頭の3つ。
+  // 0〜6が1回ずつ入っていることは、DBの CHECK 制約でも守る
   picks       Int[]
   submittedAt DateTime @default(now()) @map("submitted_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
