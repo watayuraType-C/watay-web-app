@@ -1,6 +1,6 @@
 /**
  * 回答の画面。質問と7つの選択肢を表示し、ドラッグ&ドロップで、上から1位〜7位に並べ替える。
- * 採点の対象は上位3つだけ(4〜7位は、点数に影響しない)。
+ * 採点の対象は上位3つだけ(4〜7位は、点数に影響しない)。説明文は置かず、長い質問と選択肢の場所を広くとる。
  * 管理者には、締め切りと、オーナー未回答のときの中止ボタンも表示する。
  */
 "use client";
@@ -88,25 +88,16 @@ export function AnswerScreen({
 
   return (
     <div className="flex flex-col gap-4">
-      <section className={`${CARD} p-4`}>
+      <section className={`${CARD} px-4 py-3`}>
         <p className="text-xs font-bold tracking-widest text-tf-muted">
-          第{round.seq}問
+          第{round.seq}問 ・ 出題:{" "}
+          <span className="text-tf-text">
+            {isOwner ? "あなた(オーナー)" : `${ownerName}さん`}
+          </span>
         </p>
-        <p className="mt-1 text-xl font-black leading-snug">{round.question}</p>
-        <p className="mt-3 text-sm text-tf-muted">
-          {isOwner ? (
-            <>
-              あなたが<b className="text-tf-ink">出題者(オーナー)</b>です。
-              <b>自分の価値観</b>で、上から1位〜{OPTION_COUNT}
-              位に並べてください(上位{TOP_COUNT}つが正解になります)。
-            </>
-          ) : (
-            <>
-              <b className="text-tf-ink">{ownerName}</b>
-              さんの価値観を想像して、上から1位〜{OPTION_COUNT}
-              位に並べてください(上位{TOP_COUNT}つが採点されます)。
-            </>
-          )}
+        {/* 長い質問や、入力した改行が、そのまま読めるようにする */}
+        <p className="mt-1 whitespace-pre-wrap break-words text-base font-black leading-snug">
+          {round.question}
         </p>
       </section>
 
@@ -114,7 +105,7 @@ export function AnswerScreen({
         order={order}
         labels={round.options}
         topCount={TOP_COUNT}
-        dividerLabel={`ここまでが採点の対象(上位${TOP_COUNT}つ)`}
+        dividerLabel={`ここまでが採点の対象`}
         onChange={setOrder}
       />
 
@@ -130,41 +121,17 @@ export function AnswerScreen({
             ? "変更を保存"
             : "この順番で回答する"}
       </button>
-      <p role="status" className="min-h-6 text-center text-sm text-tf-muted">
-        {!answered && "≡ をつかんで動かすか、↑↓ で、並べ替えてください"}
-        {answered &&
-          !dirty &&
-          "回答しました。締め切りまで、何度でも変更できます"}
+      <p
+        role="status"
+        className="text-center text-sm text-tf-muted empty:hidden"
+      >
+        {answered && !dirty && "回答しました(締め切りまで変更できます)"}
         {answered && dirty && "並びが、まだ保存されていません"}
       </p>
       {saveState === "error" && <ErrorMessage message={saveError} />}
 
-      <section>
-        <h2 className="mb-2 text-sm font-bold text-tf-muted">回答済みの人</h2>
-        <ul className="flex flex-wrap gap-2">
-          {state.members.map((member) => {
-            const done = round.answeredUserIds.includes(member.userId);
-            return (
-              <li
-                key={member.userId}
-                className={`rounded-full px-3 py-1 text-sm ${
-                  done
-                    ? "bg-tf-accent/20 font-bold text-tf-ink"
-                    : "bg-tf-surface2/70 text-tf-muted"
-                }`}
-              >
-                {done ? "✓ " : ""}
-                {member.displayName}
-                {member.userId === round.ownerUserId ? "(オーナー)" : ""}
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
       {isAdmin && (
         <section className="flex flex-col gap-2 border-t border-tf-line pt-4">
-          <h2 className="text-sm font-bold text-tf-muted">管理者の操作</h2>
           <button
             type="button"
             disabled={!ownerAnswered || control.busy}

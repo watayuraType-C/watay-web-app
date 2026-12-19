@@ -1,6 +1,7 @@
 /**
  * 並べ替えができる一覧。持ち手(≡)をドラッグ(PCはマウス、スマホは指)して、上から順位を決める。
- * 「↑」「↓」ボタンでも、1つずつ動かせる(ドラッグが難しい人や、キーボード操作のため)。
+ * 持ち手にフォーカスして上下キーを押しても、1つずつ動かせる(キーボード操作のため)。
+ * 長い文章の選択肢も読めるように、各行は折り返して、文字量に合わせて高さが変わる。
  *
  * 外部のライブラリは使わず、ブラウザ標準のポインター操作(Pointer Events: マウスも指も同じ仕組みで扱える)で作っている。
  */
@@ -175,14 +176,14 @@ export function SortableList({
                 ? `translateY(${dragShift}px) scale(1.02)`
                 : undefined,
             }}
-            className={`flex min-h-14 select-none items-center gap-2 rounded-2xl border-2 py-2 pr-1 pl-3 backdrop-blur-md transition-colors ${
+            className={`flex min-h-12 select-none items-stretch gap-2 rounded-2xl border-2 py-0.5 pr-0.5 pl-2.5 backdrop-blur-md transition-colors ${
               isTop
                 ? "border-tf-accent bg-tf-accent/12 shadow-sm"
                 : "border-tf-line bg-tf-surface/70"
             } ${dragging ? "relative z-10 shadow-2xl shadow-black/60" : ""}`}
           >
             <span
-              className={`flex size-9 shrink-0 items-center justify-center rounded-full font-black ${
+              className={`mt-2 flex size-7 shrink-0 items-center justify-center self-start rounded-full text-sm font-black ${
                 isTop
                   ? "bg-tf-accent text-tf-on-accent shadow"
                   : "bg-tf-surface2 text-tf-muted"
@@ -190,35 +191,29 @@ export function SortableList({
             >
               {index + 1}
             </span>
-            <span className="min-w-0 flex-1 break-words">{label}</span>
+            {/* 長い文章でも読めるように、折り返して全文を出す。選択肢に入れた改行も、そのまま表示する */}
+            <span className="min-w-0 flex-1 whitespace-pre-wrap break-words py-2.5 text-sm leading-relaxed">
+              {label}
+            </span>
+            {/* 持ち手。行の右端いっぱいの高さにして、背の高い行でもつかみやすくする。
+                touch-none で、この部分に触れている間だけ、ページのスクロールを止める。
+                ↑↓キーでも動かせる(キーボードだけで操作する人のため) */}
             <button
               type="button"
-              onClick={() => step(item, -1)}
-              disabled={index === 0}
-              aria-label={`${label}を1つ上へ(いま${index + 1}位)`}
-              className="size-10 shrink-0 rounded-lg text-lg hover:bg-tf-surface2 disabled:opacity-25"
-            >
-              ↑
-            </button>
-            <button
-              type="button"
-              onClick={() => step(item, 1)}
-              disabled={index === order.length - 1}
-              aria-label={`${label}を1つ下へ(いま${index + 1}位)`}
-              className="size-10 shrink-0 rounded-lg text-lg hover:bg-tf-surface2 disabled:opacity-25"
-            >
-              ↓
-            </button>
-            {/* 持ち手。touch-none で、この部分に触れている間だけ、ページのスクロールを止める */}
-            <button
-              type="button"
-              aria-label={`${label}をドラッグして並べ替える`}
+              aria-label={`${label}を並べ替える(いま${index + 1}位。ドラッグ、または上下キーで動かす)`}
               onPointerDown={(event) => startDrag(event, item)}
               onPointerMove={moveDrag}
               onPointerUp={endDrag}
               onPointerCancel={endDrag}
               onLostPointerCapture={endDrag}
-              className={`size-11 shrink-0 touch-none rounded-lg text-2xl text-tf-muted hover:bg-tf-surface2 ${
+              onKeyDown={(event) => {
+                if (event.key !== "ArrowUp" && event.key !== "ArrowDown")
+                  return;
+                // ページのスクロールを止めて、並べ替えだけをする
+                event.preventDefault();
+                step(item, event.key === "ArrowUp" ? -1 : 1);
+              }}
+              className={`w-10 shrink-0 touch-none self-stretch rounded-xl text-xl text-tf-muted hover:bg-tf-surface2 focus-visible:outline-2 focus-visible:outline-tf-accent ${
                 dragging ? "cursor-grabbing" : "cursor-grab"
               }`}
             >

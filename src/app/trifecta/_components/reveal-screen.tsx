@@ -109,7 +109,9 @@ function RevealShow({
         <p className="text-xs font-bold tracking-widest text-tf-muted">
           第{round.seq}問の正解
         </p>
-        <p className="mt-1 font-black">{round.question}</p>
+        <p className="mt-1 whitespace-pre-wrap break-words text-base font-black leading-snug">
+          {round.question}
+        </p>
         {/* 1位 → 3位の並びで置き、明かす順番は、3位 → 2位 → 1位。明かす前は伏せて、位置は動かさない */}
         <ol className="mt-3 flex flex-col gap-2">
           {[0, 1, 2].map((index) => {
@@ -120,18 +122,20 @@ function RevealShow({
             return (
               <li
                 key={rank}
-                className={`flex items-center gap-3 rounded-lg px-3 ${
-                  isFirst ? "min-h-16 text-lg" : "min-h-12"
+                className={`flex items-start gap-3 rounded-lg px-3 py-2.5 ${
+                  isFirst ? "min-h-16" : "min-h-12"
                 } ${revealed ? "bg-tf-surface2" : "bg-tf-surface2/40"} ${
                   revealed && isFirst && animate
                     ? motion("animate-trifecta-glow")
                     : ""
                 }`}
               >
-                <span className="font-black text-tf-ink">{rank}位</span>
+                <span className="shrink-0 font-black text-tf-ink">
+                  {rank}位
+                </span>
                 {revealed ? (
                   <span
-                    className={`break-words font-bold ${
+                    className={`min-w-0 whitespace-pre-wrap break-words text-sm font-bold leading-relaxed ${
                       animate ? motion("animate-trifecta-pop") : ""
                     }`}
                   >

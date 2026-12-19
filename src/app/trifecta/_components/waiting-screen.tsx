@@ -4,13 +4,17 @@
 "use client";
 
 import { useState } from "react";
-import { startRoundSchema } from "@/features/trifecta/schema";
+import {
+  MAX_OPTION_LENGTH,
+  MAX_QUESTION_LENGTH,
+  startRoundSchema,
+} from "@/features/trifecta/schema";
 import type { ThemeId } from "@/features/trifecta/themes";
 import { OPTION_COUNT } from "@/features/trifecta/scoring";
 import type { TableStateView } from "@/features/trifecta/state";
 import { startRoundAction } from "../actions";
 import { ThemePicker } from "./theme-picker";
-import { CARD, ErrorMessage, INPUT, PRIMARY_BUTTON } from "./ui";
+import { CARD, ErrorMessage, INPUT, PRIMARY_BUTTON, TEXTAREA } from "./ui";
 import { useAction } from "./use-action";
 
 /**
@@ -86,41 +90,47 @@ function StartForm({
       }}
       className={`${CARD} flex flex-col gap-3 p-4`}
     >
-      <h2 className="text-xl font-black">出題する</h2>
+      <h2 className="text-lg font-black">出題する</h2>
 
-      <label className="text-sm font-bold text-tf-muted" htmlFor="question">
+      <label className="text-xs font-bold text-tf-muted" htmlFor="question">
         質問
       </label>
       <textarea
         id="question"
         value={question}
         onChange={(event) => setQuestion(event.target.value)}
-        rows={2}
-        maxLength={100}
-        placeholder="例: 無人島に持っていきたいものは?"
-        className={`${INPUT} py-2`}
+        rows={3}
+        maxLength={MAX_QUESTION_LENGTH}
+        placeholder="例: 今までで一番ダサかった夜の黒歴史は?"
+        className={TEXTAREA}
       />
+      <CharCount length={question.length} max={MAX_QUESTION_LENGTH} />
 
-      <p className="text-sm font-bold text-tf-muted">
+      <p className="text-xs font-bold text-tf-muted">
         選択肢({OPTION_COUNT}個)
       </p>
       {options.map((option, index) => (
-        <input
-          key={index}
-          aria-label={`選択肢${index + 1}`}
-          value={option}
-          onChange={(event) =>
-            setOptions(
-              options.map((old, i) => (i === index ? event.target.value : old)),
-            )
-          }
-          maxLength={200}
-          placeholder={`選択肢${index + 1}`}
-          className={INPUT}
-        />
+        <div key={index} className="flex flex-col gap-1">
+          <textarea
+            aria-label={`選択肢${index + 1}`}
+            value={option}
+            onChange={(event) =>
+              setOptions(
+                options.map((old, i) =>
+                  i === index ? event.target.value : old,
+                ),
+              )
+            }
+            rows={2}
+            maxLength={MAX_OPTION_LENGTH}
+            placeholder={`選択肢${index + 1}`}
+            className={TEXTAREA}
+          />
+          <CharCount length={option.length} max={MAX_OPTION_LENGTH} />
+        </div>
       ))}
 
-      <label className="text-sm font-bold text-tf-muted" htmlFor="owner">
+      <label className="text-xs font-bold text-tf-muted" htmlFor="owner">
         オーナー(正解を決める人)
       </label>
       <select
@@ -138,7 +148,7 @@ function StartForm({
         ))}
       </select>
 
-      <p className="text-sm font-bold text-tf-muted">
+      <p className="text-xs font-bold text-tf-muted">
         カラーモード(選ぶと、全員の画面の色が変わります)
       </p>
       <ThemePicker value={theme} onChange={onThemeChange} />
@@ -157,6 +167,18 @@ function StartForm({
       </button>
       <ErrorMessage message={error} />
     </form>
+  );
+}
+
+/**
+ * 入力した文字数を表示する。上限に近づいたときだけ出して、普段は画面をすっきりさせる。
+ */
+function CharCount({ length, max }: { length: number; max: number }) {
+  if (length < max * 0.8) return null;
+  return (
+    <p className="text-right text-xs text-tf-muted">
+      {length}/{max}
+    </p>
   );
 }
 
