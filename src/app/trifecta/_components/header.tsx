@@ -1,5 +1,5 @@
 /**
- * ゲーム画面の上部。テーブル名、管理者(変更ボタン)、オンライン人数を表示する。
+ * ゲーム画面の上部。テーブル名、管理者、オンライン人数(回答中は回答済みの人数も)を1行で表示し、開くとメンバー一覧と管理者の変更ができる。
  * 管理者がオフラインでも、他のメンバーが自分に管理者を変更して、進められるようにする。
  */
 "use client";
@@ -26,13 +26,18 @@ export function Header({
   const admin = state.members.find((m) => m.userId === state.table.adminUserId);
   const onlineCount = state.members.filter((m) => m.online).length;
 
+  // 回答中だけ、回答済みの人数も出す(締め切り前は、誰が回答済みかだけが分かる)
+  const answeredIds =
+    state.table.phase === "ANSWERING"
+      ? state.round?.answeredUserIds
+      : undefined;
+
   return (
-    <header className="tf-glass sticky top-2 z-10 mt-2 rounded-2xl px-4 py-3">
-      <h1 className="truncate text-lg font-black tracking-wide">
-        {state.table.name}
-      </h1>
-      <div className="mt-1 flex items-center justify-between gap-2 text-sm">
-        <p className="min-w-0 truncate text-tf-muted">
+    // 長文の問題で場所を使うので、1行にまとめて、画面には固定しない
+    <header className="tf-glass mt-2 rounded-2xl px-3 py-2">
+      <div className="flex items-center gap-2 text-sm">
+        <h1 className="min-w-0 truncate font-black">{state.table.name}</h1>
+        <p className="min-w-0 shrink-0 truncate text-xs text-tf-muted">
           管理者:{" "}
           <span className="font-bold text-tf-text">
             {admin?.displayName ?? "不明"}
@@ -45,13 +50,14 @@ export function Header({
           type="button"
           onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
-          className="min-h-11 shrink-0 rounded-xl border border-tf-line bg-tf-surface2/60 px-3 transition hover:bg-tf-surface2"
+          className="ml-auto min-h-9 shrink-0 rounded-xl border border-tf-line bg-tf-surface2/60 px-2.5 text-xs transition hover:bg-tf-surface2"
         >
           <span
             aria-hidden
-            className="mr-1.5 inline-block size-2 rounded-full bg-emerald-500"
+            className="mr-1 inline-block size-2 rounded-full bg-emerald-500"
           />
-          オンライン {onlineCount}/{state.members.length}人 {open ? "▲" : "▼"}
+          {onlineCount}/{state.members.length}人
+          {answeredIds && ` ・ 回答 ${answeredIds.length}`} {open ? "▲" : "▼"}
         </button>
       </div>
 
@@ -71,6 +77,9 @@ export function Header({
                     className={`size-2.5 shrink-0 rounded-full ${member.online ? "bg-emerald-500" : "bg-tf-muted/40"}`}
                   />
                   <span className="min-w-0 flex-1 truncate">
+                    {answeredIds?.includes(member.userId) && (
+                      <span className="mr-1 font-bold text-tf-ink">✓</span>
+                    )}
                     {member.displayName}
                     {isMe && (
                       <span className="ml-1 text-xs text-tf-muted">(自分)</span>
