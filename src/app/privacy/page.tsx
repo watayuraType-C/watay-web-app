@@ -56,6 +56,21 @@ export default function PrivacyPage() {
       </section>
 
       <section className="mb-6">
+        <h2 className="mb-2 text-lg font-semibold">trifecta のゲームの記録</h2>
+        <p>
+          trifecta で入力した内容(テーブル名、質問と選択肢、選んだ順位、
+          採点結果と点数)と、表示名(Googleアカウントの名前)は、本サービスの
+          データベースに保管し、同じテーブルに参加している人の画面に表示します。
+          他の人の選んだ順位は、回答の締め切り後に表示します。メールアドレスは、
+          他の参加者には表示しません。
+        </p>
+        <p className="mt-2">
+          回答と点数は、テーブルごとに保管し続けます。画面からテーブルや
+          点数を削除する機能は、現時点ではありません。
+        </p>
+      </section>
+
+      <section className="mb-6">
         <h2 className="mb-2 text-lg font-semibold">外部サービスの利用</h2>
         <p>
           お店の検索には Google Maps Platform を利用し、入力された店名や地名を
