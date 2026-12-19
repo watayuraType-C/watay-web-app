@@ -4,6 +4,7 @@
  */
 import { z } from "zod";
 import { OPTION_COUNT } from "./scoring";
+import { DEFAULT_THEME, THEME_IDS } from "./themes";
 
 /** 1テーブルの、最大人数。 */
 export const MAX_MEMBERS = 30;
@@ -57,10 +58,14 @@ export const startRoundSchema = z.object({
       "同じ選択肢があります",
     ),
   ownerUserId: idSchema,
+  // カラーモード。定義された種類だけを通す。省略されたら、既定のモード
+  theme: z
+    .enum(THEME_IDS, "カラーモードが正しくありません")
+    .default(DEFAULT_THEME),
 });
 
 /** 出題の内容(検査済み)。 */
-export type StartRoundInput = z.infer<typeof startRoundSchema>;
+export type StartRoundInput = z.input<typeof startRoundSchema>;
 
 /**
  * 回答。7つの選択肢(0〜6)を、1回ずつ、1位〜7位の順に並べたもの(並べ替え)。

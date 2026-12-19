@@ -7,6 +7,7 @@
  * そもそもレスポンスに入れないことで、ネタバレを防ぐ。メールアドレスは、材料にも含めない。
  */
 import type { HitType } from "./scoring";
+import { toThemeId, type ThemeId } from "./themes";
 
 /** オンラインとみなす、最後に状態を取りに来てからの時間(ミリ秒)。 */
 export const ONLINE_WINDOW_MS = 30_000;
@@ -37,6 +38,8 @@ export type RawState = {
     question: string;
     options: string[];
     ownerUserId: string;
+    /** カラーモードの名前(DBの値。定義にない値は、既定に戻して返す)。 */
+    theme: string;
     status: RoundStatus;
     closedAt: Date | null;
   } | null;
@@ -110,6 +113,11 @@ export type TableStateView = {
   table: { id: string; name: string; adminUserId: string; phase: Phase };
   /** 閲覧者自身のユーザーID。 */
   me: string;
+  /**
+   * 画面のカラーモード。現在(直前)の回のモードで、出題待ちの画面は、直前の回のモードを引き継ぐ。
+   * まだ出題がなければ、既定のモード。秘密の情報ではないので、いつでも返す。
+   */
+  theme: ThemeId;
   members: MemberView[];
   /** 回答中と発表済みのときだけ。出題待ちと、中止のあとは null。 */
   round: RoundView | null;
@@ -178,6 +186,7 @@ export function buildTableState(
   return {
     table: { ...raw.table },
     me: viewerId,
+    theme: toThemeId(raw.round?.theme),
     members,
     round,
     standings,

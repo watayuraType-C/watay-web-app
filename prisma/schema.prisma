@@ -179,6 +179,9 @@ model TrifectaRound {
   // 選択肢7個の文字列の配列。個数は、DBの CHECK 制約でも守る
   options     Json
   ownerUserId String    @map("owner_user_id")
+  // カラーモードの名前。種類はコード(src/features/trifecta/themes.ts)で決め、検証はアプリ側(Zod)。
+  // 種類を増やすたびにマイグレーションが要らないよう、enum にせず文字列で持つ
+  theme       String    @default("sky")
   // OPEN(回答中) / CLOSED(締め切り済み) / CANCELED(中止)。値の検証は、アプリ側(Zod)
   status      String    @default("OPEN")
   createdAt   DateTime  @default(now()) @map("created_at")

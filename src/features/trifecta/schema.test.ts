@@ -2,6 +2,7 @@
  * 入力の検査(schema.ts)のテスト。
  */
 import { describe, expect, it } from "vitest";
+import { THEMES } from "./themes";
 import {
   normalizeTableName,
   picksSchema,
@@ -75,6 +76,29 @@ describe("出題", () => {
     expect(startRoundSchema.safeParse({ ...valid, options }).success).toBe(
       true,
     );
+  });
+});
+
+describe("カラーモード", () => {
+  it("10種類が定義され、idは重複しない", () => {
+    expect(THEMES).toHaveLength(10);
+    expect(new Set(THEMES.map((theme) => theme.id)).size).toBe(10);
+  });
+
+  it("定義された種類は通し、省略したら既定(sky)になる", () => {
+    for (const { id } of THEMES) {
+      expect(startRoundSchema.parse({ ...valid, theme: id }).theme).toBe(id);
+    }
+    expect(startRoundSchema.parse(valid).theme).toBe("sky");
+  });
+
+  it.each([
+    ["定義にない名前", "neon"],
+    ["空", ""],
+    ["大文字", "SKY"],
+    ["数値", 3],
+  ])("%s は拒否する", (_name, theme) => {
+    expect(startRoundSchema.safeParse({ ...valid, theme }).success).toBe(false);
   });
 });
 

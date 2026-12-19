@@ -254,6 +254,7 @@ export async function getTableState(
           question: round.question,
           options: round.options as string[],
           ownerUserId: round.ownerUserId,
+          theme: round.theme,
           status: round.status as RoundStatus,
           closedAt: round.closedAt,
         },
@@ -312,6 +313,7 @@ export async function startRound(
         question: data.question,
         options: data.options,
         ownerUserId: data.ownerUserId,
+        theme: data.theme,
       },
     });
     await tx.trifectaTable.update({

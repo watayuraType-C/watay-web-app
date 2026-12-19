@@ -55,6 +55,7 @@ function openRaw(): RawState {
       question: "質問",
       options: ["a", "b", "c", "d", "e", "f", "g"],
       ownerUserId: "owner",
+      theme: "sakura",
       status: "OPEN",
       closedAt: null,
     },
@@ -258,5 +259,35 @@ describe("メンバー", () => {
       "名無し",
     );
     expect(JSON.stringify(view)).not.toContain("email");
+  });
+});
+
+describe("カラーモード", () => {
+  it("回答中・発表済みは、その回のモードを返す", () => {
+    expect(buildTableState(openRaw(), "guest", NOW).theme).toBe("sakura");
+    expect(buildTableState(closedRaw(), "guest", NOW).theme).toBe("sakura");
+  });
+
+  it("出題待ちは、直前の回のモードを引き継ぐ(次のゲームへ進んだあと・中止したあと)", () => {
+    const next = closedRaw();
+    next.table.phase = "WAITING";
+    expect(buildTableState(next, "guest", NOW).theme).toBe("sakura");
+
+    const canceled = openRaw();
+    canceled.table.phase = "WAITING";
+    canceled.round!.status = "CANCELED";
+    expect(buildTableState(canceled, "guest", NOW).theme).toBe("sakura");
+  });
+
+  it("まだ出題がなければ、既定のモード。定義にない値も、既定に戻す", () => {
+    const none = openRaw();
+    none.table.phase = "WAITING";
+    none.round = null;
+    none.picks = [];
+    expect(buildTableState(none, "guest", NOW).theme).toBe("sky");
+
+    const unknown = openRaw();
+    unknown.round!.theme = "deleted-theme";
+    expect(buildTableState(unknown, "guest", NOW).theme).toBe("sky");
   });
 });

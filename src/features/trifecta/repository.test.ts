@@ -251,6 +251,39 @@ describe("1回のゲーム", () => {
     expect(json).not.toContain("@");
   });
 
+  it("出題で選んだカラーモードが保存され、回答中も、出題待ちに戻ったあとも返る(出題待ちは引き継ぐ)", async () => {
+    const tableId = await newTable("theme");
+    expect((await getTableState(guest, tableId)).theme).toBe("sky"); // 初回は既定
+
+    await startRound(admin, tableId, { ...question(owner), theme: "ember" });
+    expect((await getTableState(guest, tableId)).theme).toBe("ember");
+    expect(
+      (await prisma.trifectaRound.findFirstOrThrow({ where: { tableId } }))
+        .theme,
+    ).toBe("ember");
+
+    await submitPicks(owner, tableId, order(0, 1, 2));
+    await closeRound(admin, tableId);
+    await nextGame(admin, tableId);
+    const waiting = await getTableState(guest, tableId);
+    expect(waiting.table.phase).toBe("WAITING");
+    expect(waiting.theme).toBe("ember");
+
+    // 次の回で別のモードを選ぶと、切り替わる
+    await startRound(admin, tableId, { ...question(owner), theme: "mint" });
+    expect((await getTableState(guest, tableId)).theme).toBe("mint");
+  });
+
+  it("定義にないカラーモードでは、出題できない", async () => {
+    const tableId = await newTable("theme-bad");
+    await expect(
+      startRound(admin, tableId, {
+        ...question(owner),
+        theme: "neon" as never,
+      }),
+    ).rejects.toThrow();
+  });
+
   it("オーナーが未回答だと、締め切れない。中止はできる", async () => {
     const tableId = await newTable("owner-none");
     await startRound(admin, tableId, question(owner));
