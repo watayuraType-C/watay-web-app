@@ -2,7 +2,7 @@
  * Places API の呼び出し(places.ts)のテスト。実際の API は呼ばない。
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getShopName, searchShops } from "./places";
+import { getShopName, searchAreas, searchShops } from "./places";
 
 /** `fetch` を、決まった応答を返す偽物に差し替える。 */
 function stubFetch(body: unknown, status = 200) {
@@ -69,5 +69,38 @@ describe("getShopName", () => {
 
     expect(await getShopName("../x?y=1")).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("searchAreas", () => {
+  it("座標を要求して、出発地の形にして返す。座標がない場所は除く", async () => {
+    const fetchMock = stubFetch({
+      places: [
+        {
+          displayName: { text: "渋谷駅" },
+          formattedAddress: "東京都渋谷区",
+          location: { latitude: 35.658, longitude: 139.7016 },
+        },
+        { displayName: { text: "座標なし" } },
+      ],
+    });
+
+    expect(await searchAreas("渋谷駅")).toEqual([
+      {
+        name: "渋谷駅",
+        address: "東京都渋谷区",
+        latitude: 35.658,
+        longitude: 139.7016,
+      },
+    ]);
+    expect(fetchMock.mock.calls[0][1]?.headers).toMatchObject({
+      "X-Goog-FieldMask":
+        "places.displayName,places.formattedAddress,places.location",
+    });
+  });
+
+  it("API がエラーを返したら、例外にする", async () => {
+    stubFetch({}, 500);
+    await expect(searchAreas("渋谷駅")).rejects.toThrow("500");
   });
 });

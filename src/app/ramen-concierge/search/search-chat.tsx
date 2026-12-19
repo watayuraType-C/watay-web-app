@@ -1,74 +1,55 @@
 /**
- * 検索の会話画面。場所と気分を聞いて、提案を表示する。結果は、画面の中だけに持つ。
+ * 検索の会話画面。場所・車での所要時間・気分を聞いて、提案を表示する。結果は、画面の中だけに持つ。
  */
 "use client";
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { preload } from "react-dom";
-import type { GroundedAnswer } from "@/lib/gemini";
+import {
+  CURRENT_LOCATION_LABEL,
+  DEFAULT_DRIVE_MINUTES,
+  DRIVE_MINUTES,
+  type DriveMinutes,
+  type Origin,
+} from "@/features/ramen/search-area";
+import type { Recommendation } from "@/features/ramen/recommend";
+import type { Area } from "@/lib/places";
 import {
   CharacterBubble,
   ChatScreen,
   UserBubble,
 } from "../_components/chat-screen";
 import { BACKGROUND_IMAGES, type Mood } from "../_components/images";
-import { searchRamen } from "./actions";
+import { findAreas, searchRamen } from "./actions";
+import { ResultCards } from "./result-cards";
 
 /** 画面の状態。 */
 type State =
-  | { step: "place" }
-  | { step: "mood"; place: string }
-  | { step: "searching" | "error" | "noLogs"; place: string; mood: string }
-  | { step: "result"; place: string; mood: string; answer: GroundedAnswer };
+  | { step: "place"; notice?: string }
+  | { step: "area"; query: string; areas: Area[] }
+  | { step: "minutes"; origin: Origin }
+  | { step: "mood"; origin: Origin; minutes: DriveMinutes }
+  | {
+      step: "searching" | "error" | "noLogs" | "noCandidates";
+      origin: Origin;
+      minutes: DriveMinutes;
+      mood: string;
+    }
+  | {
+      step: "result";
+      origin: Origin;
+      minutes: DriveMinutes;
+      mood: string;
+      result: Extract<Recommendation, { status: "ok" }>;
+    };
 
 /** ボタンの見た目。 */
 const BUTTON_CLASS =
   "rounded-lg border border-orange-400 px-4 py-2 text-center hover:bg-orange-500 hover:text-slate-950";
 
 /**
- * 提案の回答と、参照元、Google の検索候補を表示する。
- * 回答は、Gemini API の規約により、書き換えたり、間に別の内容を挟んだりしない。
- */
-function Answer({ answer }: { answer: GroundedAnswer }) {
-  return (
-    <>
-      <CharacterBubble>
-        <span className="whitespace-pre-wrap">{answer.text}</span>
-      </CharacterBubble>
-      <li className="flex flex-col gap-2 text-sm">
-        <p className="font-bold">参照元</p>
-        <ul className="flex flex-wrap gap-x-3 gap-y-1">
-          {answer.sources.map((source) => (
-            <li key={source.url}>
-              <a
-                href={source.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline"
-              >
-                {source.title}
-              </a>
-            </li>
-          ))}
-        </ul>
-        {answer.suggestions.map((html, index) => (
-          <iframe
-            key={index}
-            title="Google の検索候補"
-            // 外部の HTML なので、スクリプトは動かさず、リンクを新しいタブで開くことだけを許す
-            sandbox="allow-popups allow-popups-to-escape-sandbox"
-            srcDoc={`<base target="_blank">${html}`}
-            className="h-16 w-full shrink-0 rounded-lg border-0"
-          />
-        ))}
-      </li>
-    </>
-  );
-}
-
-/**
- * 場所と気分を順に聞いて、2件の提案を表示する。
+ * 場所・所要時間・気分を順に聞いて、2件の提案を表示する。
  */
 export function SearchChat() {
   const [state, setState] = useState<State>({ step: "place" });
@@ -77,6 +58,9 @@ export function SearchChat() {
   const lastRef = useRef<HTMLLIElement>(null);
   const { step } = state;
   const isInput = step === "place" || step === "mood";
+  // 入力が必要になる前の質問(出発地・所要時間)を、順に積み上げて表示するための値
+  const origin = "origin" in state ? state.origin : null;
+  const minutes = "minutes" in state ? state.minutes : null;
 
   // 表情が切り替わるときに待たせないように、背景を先に読み込む
   Object.values(BACKGROUND_IMAGES).forEach((src) =>
@@ -93,17 +77,72 @@ export function SearchChat() {
   else if (step === "result") mood = "suggesting";
 
   /** 検索して、結果を表示する。 */
-  function search(place: string, todayMood: string) {
-    setState({ step: "searching", place, mood: todayMood });
+  function search(origin: Origin, minutes: DriveMinutes, todayMood: string) {
+    setState({ step: "searching", origin, minutes, mood: todayMood });
     startTransition(async () => {
-      const result = await searchRamen(place, todayMood).catch(
+      const result = await searchRamen(origin, minutes, todayMood).catch(
         () => ({ status: "error" }) as const,
       );
       setState(
         result.status === "ok"
-          ? { step: "result", place, mood: todayMood, answer: result.answer }
-          : { step: result.status, place, mood: todayMood },
+          ? {
+              step: "result",
+              origin,
+              minutes,
+              mood: todayMood,
+              result,
+            }
+          : { step: result.status, origin, minutes, mood: todayMood },
       );
+    });
+  }
+
+  /** ブラウザの位置情報で、出発地を現在地にする。許可されない・取れないときは、入力をすすめる。 */
+  function useCurrentLocation() {
+    if (!navigator.geolocation) {
+      setState({
+        step: "place",
+        notice: "このブラウザでは、現在地を取れないよ。地名を入力してね。",
+      });
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) =>
+        setState({
+          step: "minutes",
+          origin: {
+            label: CURRENT_LOCATION_LABEL,
+            latitude: coords.latitude,
+            longitude: coords.longitude,
+          },
+        }),
+      () =>
+        setState({
+          step: "place",
+          notice: "現在地を取れなかったよ。地名を入力してね。",
+        }),
+      // 古い位置を使わないようにし、待ち続けないようにする
+      { maximumAge: 60_000, timeout: 10_000 },
+    );
+  }
+
+  /** 入力された地名から、出発地の候補を探す。 */
+  function lookUpArea(query: string) {
+    startTransition(async () => {
+      const areas = await findAreas(query).catch(() => null);
+      if (areas === null) {
+        setState({
+          step: "place",
+          notice: "場所を探せなかったよ。もう一度ためしてね。",
+        });
+      } else if (areas.length === 0) {
+        setState({
+          step: "place",
+          notice: "その場所が見つからなかったよ。別の言い方でためしてね。",
+        });
+      } else {
+        setState({ step: "area", query, areas });
+      }
     });
   }
 
@@ -114,9 +153,9 @@ export function SearchChat() {
     if (!text) return;
     setInput("");
     if (state.step === "place") {
-      setState({ step: "mood", place: text });
+      lookUpArea(text);
     } else if (state.step === "mood") {
-      search(state.place, text);
+      search(state.origin, state.minutes, text);
     }
   }
 
@@ -153,11 +192,85 @@ export function SearchChat() {
       }
     >
       <CharacterBubble>
-        どのあたりで探す? 駅名や地名を教えてね。
+        どのあたりで探す? 現在地を使うか、駅名や地名を入力してね。
       </CharacterBubble>
-      {state.step !== "place" && (
+      {state.step === "place" && (
         <>
-          <UserBubble>{state.place}</UserBubble>
+          {state.notice && <CharacterBubble>{state.notice}</CharacterBubble>}
+          <li>
+            <button
+              type="button"
+              onClick={useCurrentLocation}
+              className={BUTTON_CLASS}
+            >
+              現在地を使う
+            </button>
+          </li>
+        </>
+      )}
+      {state.step === "area" && (
+        <>
+          <UserBubble>{state.query}</UserBubble>
+          <CharacterBubble>どの場所かな?</CharacterBubble>
+          {state.areas.map((area) => (
+            <li key={`${area.latitude},${area.longitude}`}>
+              <button
+                type="button"
+                onClick={() =>
+                  setState({
+                    step: "minutes",
+                    origin: {
+                      label: area.name,
+                      latitude: area.latitude,
+                      longitude: area.longitude,
+                    },
+                  })
+                }
+                className={`${BUTTON_CLASS} block w-full`}
+              >
+                {area.name}
+                <span className="block text-xs opacity-80">{area.address}</span>
+              </button>
+            </li>
+          ))}
+          <li>
+            <button
+              type="button"
+              onClick={() => setState({ step: "place" })}
+              className={BUTTON_CLASS}
+            >
+              入力し直す
+            </button>
+          </li>
+        </>
+      )}
+      {origin && (
+        <>
+          <UserBubble>{origin.label}</UserBubble>
+          <CharacterBubble>車で、どれくらいまで行ける?</CharacterBubble>
+        </>
+      )}
+      {state.step === "minutes" && (
+        <li className="flex flex-wrap gap-2">
+          {DRIVE_MINUTES.map((value) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() =>
+                setState({ step: "mood", origin: state.origin, minutes: value })
+              }
+              className={`${BUTTON_CLASS} ${
+                value === DEFAULT_DRIVE_MINUTES ? "bg-orange-500/30" : ""
+              }`}
+            >
+              {value}分まで
+            </button>
+          ))}
+        </li>
+      )}
+      {minutes && (
+        <>
+          <UserBubble>{minutes}分まで</UserBubble>
           <CharacterBubble>今日はどんな気分?</CharacterBubble>
         </>
       )}
@@ -165,16 +278,14 @@ export function SearchChat() {
         <li>
           <button
             type="button"
-            onClick={() => search(state.place, "")}
+            onClick={() => search(state.origin, state.minutes, "")}
             className={BUTTON_CLASS}
           >
             とくになし
           </button>
         </li>
       )}
-      {"mood" in state && (
-        <UserBubble>{state.mood || "とくになし"}</UserBubble>
-      )}
+      {"mood" in state && <UserBubble>{state.mood || "とくになし"}</UserBubble>}
 
       <li ref={lastRef} />
 
@@ -195,13 +306,31 @@ export function SearchChat() {
           </li>
         </>
       )}
+      {state.step === "noCandidates" && (
+        <>
+          <CharacterBubble>
+            その範囲には、ラーメン屋さんが見つからなかったよ。時間を長くして、もう一度探してみてね。
+          </CharacterBubble>
+          <li>
+            <button
+              type="button"
+              onClick={() =>
+                setState({ step: "minutes", origin: state.origin })
+              }
+              className={BUTTON_CLASS}
+            >
+              時間を選び直す
+            </button>
+          </li>
+        </>
+      )}
       {state.step === "error" && (
         <>
           <CharacterBubble>うまく探せなかったよ。</CharacterBubble>
           <li>
             <button
               type="button"
-              onClick={() => search(state.place, state.mood)}
+              onClick={() => search(state.origin, state.minutes, state.mood)}
               className={BUTTON_CLASS}
             >
               もう一度ためす
@@ -211,7 +340,7 @@ export function SearchChat() {
       )}
       {state.step === "result" && (
         <>
-          <Answer answer={state.answer} />
+          <ResultCards result={state.result} />
           <CharacterBubble>
             閉店や営業時間の変更もあるから、行く前に参照元で確認してね。
           </CharacterBubble>
