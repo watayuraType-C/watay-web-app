@@ -167,6 +167,19 @@ export async function joinOrCreateTable(userId: string, rawName: string) {
 }
 
 /**
+ * そのユーザーが、テーブルのメンバーかを返す。ゲーム画面を開く前の確認に使う。
+ */
+export async function isTableMember(
+  userId: string,
+  tableId: string,
+): Promise<boolean> {
+  const member = await prisma.trifectaMember.findUnique({
+    where: { tableId_userId: { tableId, userId } },
+  });
+  return member !== null;
+}
+
+/**
  * ポーリング用の状態を返す。閲覧者のメンバー確認と、`last_seen_at` の更新も、ここで行う。
  * どの内容を返すかは、`buildTableState` が決める(ネタバレ防止)。
  */
