@@ -45,6 +45,26 @@ function assertValidPicks(picks: readonly number[], label: string): void {
   }
 }
 
+/** 採点に使う順位の数(上位3つ)。 */
+export const TOP_COUNT = 3;
+
+/**
+ * 7つ全部を並べた順位(1位〜7位)から、採点に使う上位3つを取り出す。4〜7位は、点数に影響しない。
+ * 並びが不正(7つでない、重複、0〜6の範囲外)のときは、例外を投げる(採点を間違えないための二重の安全装置)。
+ */
+export function topPicks(order: readonly number[]): [number, number, number] {
+  const valid =
+    order.length === OPTION_COUNT &&
+    order.every((n) => Number.isInteger(n) && n >= 0 && n < OPTION_COUNT) &&
+    new Set(order).size === OPTION_COUNT;
+  if (!valid) {
+    throw new Error(
+      `順位が不正です(0〜6を1回ずつ、7つ): ${JSON.stringify(order)}`,
+    );
+  }
+  return [order[0], order[1], order[2]];
+}
+
 /**
  * オーナーの3つと、参加者の予想の3つを比べて、的中の種類と点数を返す。
  * 当てはまる種類のうち、最も高いものだけを採用する。

@@ -39,6 +39,15 @@ const question = (ownerUserId: string) => ({
   ownerUserId,
 });
 
+/**
+ * 上位の選択肢を指定して、7つ全部の並べ替えを作る(残りは、番号の小さい順に後ろへ並べる)。
+ * 回答は7つの並べ替えで、採点に使うのは、先頭の3つだけ。
+ */
+const order = (...top: number[]) => [
+  ...top,
+  ...[0, 1, 2, 3, 4, 5, 6].filter((n) => !top.includes(n)),
+];
+
 /** 非同期の処理が、指定した種類の TrifectaError で失敗することを確かめる。 */
 async function expectCode(promise: Promise<unknown>, code: string) {
   const error = await promise.then(
@@ -151,7 +160,10 @@ describe("メンバー以外・管理者以外の拒否", () => {
     const tableId = await newTable("outsider");
     await expectCode(getTableState(outsider, tableId), "NOT_MEMBER");
     await startRound(admin, tableId, question(owner));
-    await expectCode(submitPicks(outsider, tableId, [0, 1, 2]), "NOT_MEMBER");
+    await expectCode(
+      submitPicks(outsider, tableId, order(0, 1, 2)),
+      "NOT_MEMBER",
+    );
     await expectCode(changeAdmin(outsider, tableId, outsider), "NOT_MEMBER");
   });
 
@@ -180,15 +192,15 @@ describe("1回のゲーム", () => {
     expect((await getTableState(guest, tableId)).table.phase).toBe("ANSWERING");
 
     // 回答は、締め切りまで何度でも変更できる
-    await submitPicks(owner, tableId, [0, 1, 2]);
-    await submitPicks(guest, tableId, [3, 4, 5]);
-    await submitPicks(guest, tableId, [0, 1, 3]);
+    await submitPicks(owner, tableId, order(0, 1, 2));
+    await submitPicks(guest, tableId, order(3, 4, 5));
+    await submitPicks(guest, tableId, order(0, 1, 3));
 
     await closeRound(admin, tableId);
 
     const view = await getTableState(guest, tableId);
     expect(view.table.phase).toBe("REVEALED");
-    expect(view.round?.ownerPicks).toEqual([0, 1, 2]);
+    expect(view.round?.ownerPicks).toEqual(order(0, 1, 2));
     const rows = Object.fromEntries(
       view.round!.results!.map((r) => [r.userId, r]),
     );
@@ -216,8 +228,8 @@ describe("1回のゲーム", () => {
       [2, 1, 0],
     ]) {
       await startRound(admin, tableId, question(owner));
-      await submitPicks(owner, tableId, [0, 1, 2]);
-      await submitPicks(guest, tableId, picks);
+      await submitPicks(owner, tableId, order(0, 1, 2));
+      await submitPicks(guest, tableId, order(...picks));
       await closeRound(admin, tableId);
       if (picks[0] === 0) await nextGame(admin, tableId);
     }
@@ -231,18 +243,18 @@ describe("1回のゲーム", () => {
   it("回答中の状態に、他人・オーナーの選択が含まれない(DBを通しても)", async () => {
     const tableId = await newTable("spoiler");
     await startRound(admin, tableId, question(owner));
-    await submitPicks(owner, tableId, [6, 5, 4]);
-    await submitPicks(admin, tableId, [3, 2, 1]);
+    await submitPicks(owner, tableId, order(6, 5, 4));
+    await submitPicks(admin, tableId, order(3, 2, 1));
     const json = JSON.stringify(await getTableState(guest, tableId));
-    expect(json).not.toContain("[6,5,4]");
-    expect(json).not.toContain("[3,2,1]");
+    expect(json).not.toContain(JSON.stringify(order(6, 5, 4)));
+    expect(json).not.toContain(JSON.stringify(order(3, 2, 1)));
     expect(json).not.toContain("@");
   });
 
   it("オーナーが未回答だと、締め切れない。中止はできる", async () => {
     const tableId = await newTable("owner-none");
     await startRound(admin, tableId, question(owner));
-    await submitPicks(guest, tableId, [0, 1, 2]);
+    await submitPicks(guest, tableId, order(0, 1, 2));
     await expectCode(closeRound(admin, tableId), "OWNER_NOT_ANSWERED");
 
     await cancelRound(admin, tableId);
@@ -264,14 +276,17 @@ describe("1回のゲーム", () => {
   it("オーナーが回答済みだと、中止できない", async () => {
     const tableId = await newTable("owner-yes");
     await startRound(admin, tableId, question(owner));
-    await submitPicks(owner, tableId, [0, 1, 2]);
+    await submitPicks(owner, tableId, order(0, 1, 2));
     await expectCode(cancelRound(admin, tableId), "OWNER_ANSWERED");
   });
 
   it("状態に合わない操作は拒否する", async () => {
     const tableId = await newTable("state");
     await expectCode(closeRound(admin, tableId), "INVALID_STATE");
-    await expectCode(submitPicks(guest, tableId, [0, 1, 2]), "INVALID_STATE");
+    await expectCode(
+      submitPicks(guest, tableId, order(0, 1, 2)),
+      "INVALID_STATE",
+    );
     await expectCode(nextGame(admin, tableId), "INVALID_STATE");
     await startRound(admin, tableId, question(owner));
     await expectCode(
@@ -284,9 +299,12 @@ describe("1回のゲーム", () => {
   it("締め切り後の回答は、拒否する", async () => {
     const tableId = await newTable("late-submit");
     await startRound(admin, tableId, question(owner));
-    await submitPicks(owner, tableId, [0, 1, 2]);
+    await submitPicks(owner, tableId, order(0, 1, 2));
     await closeRound(admin, tableId);
-    await expectCode(submitPicks(guest, tableId, [0, 1, 2]), "INVALID_STATE");
+    await expectCode(
+      submitPicks(guest, tableId, order(0, 1, 2)),
+      "INVALID_STATE",
+    );
   });
 
   it("締め切り後に参加した人は、不参加(0点)になる。締め切り前なら、回答できる", async () => {
@@ -294,8 +312,8 @@ describe("1回のゲーム", () => {
     await startRound(admin, tableId, question(owner));
     // 途中参加でも、締め切り前なら回答できる
     await joinOrCreateTable(bulkUsers[0], tableName("late-join"));
-    await submitPicks(bulkUsers[0], tableId, [0, 1, 2]);
-    await submitPicks(owner, tableId, [0, 1, 2]);
+    await submitPicks(bulkUsers[0], tableId, order(0, 1, 2));
+    await submitPicks(owner, tableId, order(0, 1, 2));
     await closeRound(admin, tableId);
     await joinOrCreateTable(bulkUsers[1], tableName("late-join"));
 
@@ -319,12 +337,12 @@ describe("同時に操作が重なったとき", () => {
     );
     expect(sameId).toBe(tableId);
     await startRound(admin, tableId, question(owner));
-    await submitPicks(owner, tableId, [0, 1, 2]);
+    await submitPicks(owner, tableId, order(0, 1, 2));
 
     await Promise.allSettled([
       closeRound(admin, tableId),
-      submitPicks(guest, tableId, [0, 1, 3]),
-      submitPicks(bulkUsers[0], tableId, [0, 3, 4]),
+      submitPicks(guest, tableId, order(0, 1, 3)),
+      submitPicks(bulkUsers[0], tableId, order(0, 3, 4)),
     ]);
 
     // どの順番になっても、保存された回答は、すべて採点されている
@@ -340,8 +358,8 @@ describe("同時に操作が重なったとき", () => {
   it("締め切りを同時に2回押しても、採点は1回だけ", async () => {
     const tableId = await newTable("double-close");
     await startRound(admin, tableId, question(owner));
-    await submitPicks(owner, tableId, [0, 1, 2]);
-    await submitPicks(guest, tableId, [0, 1, 2]);
+    await submitPicks(owner, tableId, order(0, 1, 2));
+    await submitPicks(guest, tableId, order(0, 1, 2));
 
     const results = await Promise.allSettled([
       closeRound(admin, tableId),

@@ -16,7 +16,7 @@ import {
   tableNameSchema,
   type StartRoundInput,
 } from "./schema";
-import { scorePicks } from "./scoring";
+import { scorePicks, topPicks } from "./scoring";
 import {
   buildTableState,
   type Phase,
@@ -380,7 +380,11 @@ export async function closeRound(userId: string, tableId: string) {
     // オーナー本人は、採点しない(hit_type と points は、null のまま)
     for (const pick of picks) {
       if (pick.userId === round.ownerUserId) continue;
-      const result = scorePicks(ownerPick.picks, pick.picks);
+      // 採点には、並べた7つのうち、上位3つだけを使う
+      const result = scorePicks(
+        topPicks(ownerPick.picks),
+        topPicks(pick.picks),
+      );
       await tx.trifectaPick.update({
         where: { roundId_userId: { roundId: round.id, userId: pick.userId } },
         data: { hitType: result.type, points: result.points },

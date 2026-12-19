@@ -3,7 +3,7 @@
  * 迷いやすいケース、210通りの総当たり、不正な入力を確かめる(docs/trifecta/scoring.md)。
  */
 import { describe, expect, it } from "vitest";
-import { OPTION_COUNT, scorePicks, type HitType } from "./scoring";
+import { OPTION_COUNT, scorePicks, topPicks, type HitType } from "./scoring";
 
 /** オーナーの選択。A=0, B=1, C=2 とし、残りの D〜G は 3〜6。 */
 const OWNER = [0, 1, 2] as const;
@@ -88,5 +88,28 @@ describe("scorePicks: 不正な入力", () => {
 
   it("オーナーの選択が不正でも例外", () => {
     expect(() => scorePicks([0, 0, 1], [0, 1, 2])).toThrow();
+  });
+});
+
+describe("topPicks: 7つの並びから、上位3つを取り出す", () => {
+  it("先頭の3つを、そのままの順番で返す", () => {
+    expect(topPicks([6, 2, 4, 0, 1, 3, 5])).toEqual([6, 2, 4]);
+  });
+
+  it("4〜7位の並びが違っても、採点は同じ(上位3つだけを使う)", () => {
+    const owner = topPicks([0, 1, 2, 3, 4, 5, 6]);
+    const a = scorePicks(owner, topPicks([0, 1, 3, 2, 4, 5, 6]));
+    const b = scorePicks(owner, topPicks([0, 1, 3, 6, 5, 4, 2]));
+    expect(a).toEqual(b);
+    expect(a).toEqual({ type: "NIRENTAN", points: 3 });
+  });
+
+  it.each([
+    ["3つだけ", [0, 1, 2]],
+    ["重複", [0, 0, 1, 2, 3, 4, 5]],
+    ["範囲外", [0, 1, 2, 3, 4, 5, 7]],
+    ["8つ", [0, 1, 2, 3, 4, 5, 6, 0]],
+  ])("不正な並び(%s)は例外", (_name, order) => {
+    expect(() => topPicks(order)).toThrow();
   });
 });

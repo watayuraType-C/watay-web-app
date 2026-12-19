@@ -9,10 +9,10 @@ const seconds = (n: number) => new Date(NOW.getTime() - n * 1000);
 
 // 登場人物: owner=出題者、guest・other=参加者、admin=管理者(参加者でもある)。
 // 各人の選択は、互いに違う並びにして、レスポンスの文字列(JSON)に含まれるかで、漏れを調べる
-const PICKS_OWNER = [4, 5, 6];
-const PICKS_GUEST = [1, 2, 3];
-const PICKS_OTHER = [3, 2, 1];
-const PICKS_ADMIN = [0, 6, 5];
+const PICKS_OWNER = [4, 5, 6, 0, 1, 2, 3];
+const PICKS_GUEST = [1, 2, 3, 0, 4, 5, 6];
+const PICKS_OTHER = [3, 2, 1, 0, 4, 5, 6];
+const PICKS_ADMIN = [0, 6, 5, 1, 2, 3, 4];
 
 /** 回答中の材料。全員が回答済みで、メールアドレスのような余計な項目は無い。 */
 function openRaw(): RawState {

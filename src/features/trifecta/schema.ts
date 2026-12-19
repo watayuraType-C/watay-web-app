@@ -62,23 +62,20 @@ export const startRoundSchema = z.object({
 /** 出題の内容(検査済み)。 */
 export type StartRoundInput = z.infer<typeof startRoundSchema>;
 
-/** 回答。0〜6の整数が3つ(1位・2位・3位の順)で、重複なし。 */
+/**
+ * 回答。7つの選択肢(0〜6)を、1回ずつ、1位〜7位の順に並べたもの(並べ替え)。
+ * 採点に使うのは先頭の3つだが、画面で並べた7つ全部を保存する。
+ */
 export const picksSchema = z
-  .tuple([
+  .array(
     z
       .number()
       .int()
       .min(0)
       .max(OPTION_COUNT - 1),
-    z
-      .number()
-      .int()
-      .min(0)
-      .max(OPTION_COUNT - 1),
-    z
-      .number()
-      .int()
-      .min(0)
-      .max(OPTION_COUNT - 1),
-  ])
-  .refine((picks) => new Set(picks).size === 3, "同じ選択肢を、2回選べません");
+  )
+  .length(OPTION_COUNT, `${OPTION_COUNT}つすべてを、並べてください`)
+  .refine(
+    (order) => new Set(order).size === OPTION_COUNT,
+    "同じ選択肢を、2回並べられません",
+  );
