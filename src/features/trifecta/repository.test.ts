@@ -5,6 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/prisma";
 import {
+  announceResult,
   cancelRound,
   changeAdmin,
   closeRound,
@@ -14,6 +15,7 @@ import {
   joinTableById,
   LAST_SEEN_UPDATE_MS,
   nextGame,
+  openPicks,
   startRound,
   submitPicks,
   TrifectaError,
@@ -251,6 +253,7 @@ describe("1回のゲーム", () => {
     await submitPicks(guest, tableId, order(0, 1, 3));
 
     await closeRound(admin, tableId);
+    await announceResult(admin, tableId);
 
     const view = await getTableState(guest, tableId);
     expect(view.table.phase).toBe("REVEALED");
@@ -285,6 +288,7 @@ describe("1回のゲーム", () => {
       await submitPicks(owner, tableId, order(0, 1, 2));
       await submitPicks(guest, tableId, order(...picks));
       await closeRound(admin, tableId);
+      await announceResult(admin, tableId);
       if (picks[0] === 0) await nextGame(admin, tableId);
     }
     const row = (await getTableState(admin, tableId)).round!.results!.find(
@@ -318,6 +322,7 @@ describe("1回のゲーム", () => {
 
     await submitPicks(owner, tableId, order(0, 1, 2));
     await closeRound(admin, tableId);
+    await announceResult(admin, tableId);
     await nextGame(admin, tableId);
     const waiting = await getTableState(guest, tableId);
     expect(waiting.table.phase).toBe("WAITING");
@@ -402,6 +407,7 @@ describe("1回のゲーム", () => {
     await submitPicks(bulkUsers[0], tableId, order(0, 1, 2));
     await submitPicks(owner, tableId, order(0, 1, 2));
     await closeRound(admin, tableId);
+    await announceResult(admin, tableId);
     await joinOrCreateTable(bulkUsers[1], tableName("late-join"));
 
     const rows = Object.fromEntries(
@@ -412,6 +418,54 @@ describe("1回のゲーム", () => {
     );
     expect(rows[bulkUsers[0]]).toMatchObject({ kind: "SCORED", points: 6 });
     expect(rows[bulkUsers[1]]).toMatchObject({ kind: "ABSENT", points: 0 });
+  });
+});
+
+describe("回答公開", () => {
+  /** 締め切って、回答公開の段階にしたテーブルを作る(オーナーと guest が回答済み)。 */
+  async function presentingTable(label: string) {
+    const tableId = await newTable(label);
+    await startRound(admin, tableId, question(owner));
+    await submitPicks(owner, tableId, order(0, 1, 2));
+    await submitPicks(guest, tableId, order(3, 4, 5));
+    await closeRound(admin, tableId);
+    return tableId;
+  }
+
+  it("管理者が開けた人の枠は、全員の状態に反映され、正解発表へ進める", async () => {
+    const tableId = await presentingTable("present");
+    const before = await getTableState(guest, tableId);
+    expect(before.table.phase).toBe("PRESENTING");
+    expect(before.round?.presenters).toMatchObject([
+      { userId: guest, picks: null },
+    ]);
+
+    await openPicks(admin, tableId, guest);
+    await openPicks(admin, tableId, guest); // 2回押しても、1回分だけ記録する
+    expect(
+      (await getTableState(owner, tableId)).round?.presenters,
+    ).toMatchObject([{ userId: guest, picks: [3, 4, 5] }]);
+    expect(
+      (await prisma.trifectaRound.findFirstOrThrow({ where: { tableId } }))
+        .openedUserIds,
+    ).toEqual([guest]);
+
+    await announceResult(admin, tableId);
+    expect((await getTableState(guest, tableId)).table.phase).toBe("REVEALED");
+  });
+
+  it("管理者以外・オーナーの回答・状態違いは拒否する", async () => {
+    const tableId = await presentingTable("present-deny");
+    await expectCode(openPicks(guest, tableId, guest), "NOT_ADMIN");
+    await expectCode(announceResult(guest, tableId), "NOT_ADMIN");
+    // オーナーの回答は正解なので、開けられない
+    await expectCode(openPicks(admin, tableId, owner), "NOT_FOUND");
+    await expectCode(openPicks(admin, tableId, outsider), "NOT_FOUND");
+    await expectCode(nextGame(admin, tableId), "INVALID_STATE");
+
+    await announceResult(admin, tableId);
+    await expectCode(openPicks(admin, tableId, guest), "INVALID_STATE");
+    await expectCode(announceResult(admin, tableId), "INVALID_STATE");
   });
 });
 
@@ -453,6 +507,7 @@ describe("同時に操作が重なったとき", () => {
       closeRound(admin, tableId),
     ]);
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    await announceResult(admin, tableId);
     const view = await getTableState(admin, tableId);
     expect(view.round!.results!.find((r) => r.userId === guest)?.newTotal).toBe(
       6,

@@ -58,6 +58,7 @@ function openRaw(): RawState {
       theme: "sakura",
       status: "OPEN",
       closedAt: null,
+      openedUserIds: [],
     },
     picks: [
       { userId: "owner", picks: PICKS_OWNER, hitType: null, points: null },
@@ -289,5 +290,39 @@ describe("カラーモード", () => {
     const unknown = openRaw();
     unknown.round!.theme = "deleted-theme";
     expect(buildTableState(unknown, "guest", NOW).theme).toBe("sky");
+  });
+});
+
+describe("回答公開中(PRESENTING)", () => {
+  /** 締め切り後で、正解発表の前の材料。guest の分だけ開けてある。 */
+  function presentingRaw(): RawState {
+    const raw = closedRaw();
+    raw.table.phase = "PRESENTING";
+    raw.round!.openedUserIds = ["guest"];
+    return raw;
+  }
+
+  it("開けた人の上位3つだけを返し、正解・点・合計は返さない", () => {
+    const view = buildTableState(presentingRaw(), "admin", NOW);
+    expect(view.round?.ownerPicks).toBeNull();
+    expect(view.round?.results).toBeNull();
+    expect(view.standings).toBeNull();
+
+    const byId = Object.fromEntries(
+      view.round!.presenters!.map((p) => [p.userId, p.picks]),
+    );
+    // オーナーと、未回答の admin は、参加者の一覧に入れない
+    expect(byId).toEqual({
+      guest: PICKS_GUEST.slice(0, 3),
+      other: null,
+    });
+
+    const json = JSON.stringify(view);
+    expect(json).not.toContain(
+      JSON.stringify(PICKS_OWNER.slice(0, 3)).slice(1, -1),
+    );
+    expect(json).not.toContain(
+      JSON.stringify(PICKS_OTHER.slice(0, 3)).slice(1, -1),
+    );
   });
 });

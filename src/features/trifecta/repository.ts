@@ -295,6 +295,7 @@ export async function getTableState(
           theme: round.theme,
           status: round.status as RoundStatus,
           closedAt: round.closedAt,
+          openedUserIds: round.openedUserIds,
         },
         picks: picks.map((p) => ({
           userId: p.userId,
@@ -390,7 +391,7 @@ export async function submitPicks(
 
 /**
  * 締め切る(管理者だけ)。オーナーが回答済みでないと、締め切れない。
- * 回を締め切り済みにして、全員を採点し、テーブルを「発表済み」にする。
+ * 回を締め切り済みにして、全員を採点し、テーブルを「回答公開」にする。
  */
 export async function closeRound(userId: string, tableId: string) {
   await prisma.$transaction(async (tx) => {
@@ -429,6 +430,57 @@ export async function closeRound(userId: string, tableId: string) {
         where: { roundId_userId: { roundId: round.id, userId: pick.userId } },
         data: { hitType: result.type, points: result.points },
       });
+    }
+    await tx.trifectaTable.update({
+      where: { id: tableId },
+      data: { phase: "PRESENTING" },
+    });
+  });
+}
+
+/**
+ * 回答公開で、参加者1人の枠を開ける(管理者だけ)。全員の画面で開くように、DBに記録する。
+ */
+export async function openPicks(
+  userId: string,
+  tableId: string,
+  targetUserId: string,
+) {
+  await prisma.$transaction(async (tx) => {
+    // テーブルの行をロックする。続けて2人を開けても、片方の記録が消えないようにするため
+    await lockTable(tx, tableId);
+    const table = await requireAdmin(tx, tableId, userId);
+    const round = await tx.trifectaRound.findFirst({
+      where: { tableId },
+      orderBy: { seq: "desc" },
+    });
+    if (table.phase !== "PRESENTING" || !round) {
+      throw new TrifectaError("INVALID_STATE", "いまは、回答を開けられません");
+    }
+    const pick = await tx.trifectaPick.findUnique({
+      where: { roundId_userId: { roundId: round.id, userId: targetUserId } },
+    });
+    // オーナーの選択は正解なので、ここでは開けさせない
+    if (!pick || targetUserId === round.ownerUserId) {
+      throw new TrifectaError("NOT_FOUND", "その人の回答はありません");
+    }
+    if (round.openedUserIds.includes(targetUserId)) return;
+    await tx.trifectaRound.update({
+      where: { id: round.id },
+      data: { openedUserIds: { push: targetUserId } },
+    });
+  });
+}
+
+/**
+ * 回答公開を終えて、正解発表へ進む(管理者だけ)。
+ */
+export async function announceResult(userId: string, tableId: string) {
+  await prisma.$transaction(async (tx) => {
+    await lockTable(tx, tableId);
+    const table = await requireAdmin(tx, tableId, userId);
+    if (table.phase !== "PRESENTING") {
+      throw new TrifectaError("INVALID_STATE", "いまは、正解発表できません");
     }
     await tx.trifectaTable.update({
       where: { id: tableId },
