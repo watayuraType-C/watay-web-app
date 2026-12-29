@@ -32,6 +32,11 @@ model User {
   trifectaOwnedRounds TrifectaRound[]  @relation("TrifectaRoundOwner")
   trifectaPicks       TrifectaPick[]
 
+  // RANKITO のテーブルの管理者・メンバー・カード
+  rankitoAdminTables RankitoTable[]  @relation("RankitoAdmin")
+  rankitoMemberships RankitoMember[]
+  rankitoCards       RankitoCard[]
+
   @@map("users")
 }
 
@@ -221,4 +226,93 @@ model TrifectaPick {
   // 合計点を、ユーザーごとに集計するための索引
   @@index([userId])
   @@map("trifecta_picks")
+}
+
+/// RANKITO のテーブル(ゲームの部屋)。同名は同じテーブル(docs/rankito/data-model.md)
+model RankitoTable {
+  // URL に使うので、推測しにくい UUID にする
+  id          String   @id @default(uuid())
+  // 正規化した名前。同名のテーブルを作らないよう、一意にする
+  name        String   @unique
+  // 現在の管理者。メンバーの誰にでも変更できる
+  adminUserId String   @map("admin_user_id")
+  // WAITING(出題待ち) / TALKING(相談) / REVEALING(めくり中) / FINISHED(結果)
+  phase       String   @default("WAITING")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // 管理者のユーザーを、うっかり削除させないため Restrict(削除を拒否)にする
+  admin   User            @relation("RankitoAdmin", fields: [adminUserId], references: [id], onDelete: Restrict)
+  members RankitoMember[]
+  rounds  RankitoRound[]
+
+  @@map("rankito_tables")
+}
+
+/// RANKITO のテーブルのメンバー。一度入ったら、自動では抜けない
+model RankitoMember {
+  tableId    String   @map("table_id")
+  userId     String   @map("user_id")
+  joinedAt   DateTime @default(now()) @map("joined_at")
+  // 最後に状態を取りに来た時刻。30秒以内ならオンラインと表示する
+  lastSeenAt DateTime @default(now()) @map("last_seen_at")
+
+  table RankitoTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  user  User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // 1人は、1つのテーブルに、1回だけ入れる
+  @@id([tableId, userId])
+  @@index([userId])
+  @@map("rankito_members")
+}
+
+/// RANKITO の1回のゲーム(1つのお題)
+model RankitoRound {
+  id             String   @id @default(uuid())
+  tableId        String   @map("table_id")
+  // そのテーブルでの通し番号。最大のものが、現在の回
+  seq            Int
+  // お題と、数字の両端の意味(1は何か、100は何か)
+  topic          String
+  lowLabel       String   @map("low_label")
+  highLabel      String   @map("high_label")
+  // カラーモードの名前(src/features/game/themes.ts)
+  theme          String   @default("sky")
+  // カードの並び(ユーザーID)。小さい側が先頭。並べ替えは全体を1回で書き換えるので、配列で持つ
+  orderedUserIds String[] @map("ordered_user_ids")
+  // めくった枚数。先頭から、この数だけ開いている
+  revealedCount  Int      @default(0) @map("revealed_count")
+  // OPEN(相談中) / CLOSED(確定済み) / CANCELED(中止)
+  status         String   @default("OPEN")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  table RankitoTable  @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  cards RankitoCard[]
+
+  // 同じテーブルで、同じ通し番号の回を、2つ作れないようにする
+  @@unique([tableId, seq])
+  @@map("rankito_rounds")
+}
+
+/// RANKITO のカード。1行が、1人に配った数字とたとえ
+model RankitoCard {
+  roundId   String   @map("round_id")
+  userId    String   @map("user_id")
+  // 1〜100。範囲は、DBの CHECK 制約でも守る
+  number    Int
+  // 数字のたとえ。書くまでは null
+  hint      String?
+  // 獲得点(順位が合えば1、違えば0)。確定するまでは null
+  point     Int?
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  round RankitoRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  user  User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([roundId, userId])
+  // 同じ回で、同じ数字を配らない
+  @@unique([roundId, number])
+  // 合計点を、ユーザーごとに集計するための索引
+  @@index([userId])
+  @@map("rankito_cards")
 }
