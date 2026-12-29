@@ -15,12 +15,14 @@ import {
 } from "@/features/trifecta/ai-draft";
 import { requireTrifectaUser } from "@/features/trifecta/require-trifecta-user";
 import {
+  announceResult,
   assertCanDraft,
   cancelRound,
   changeAdmin,
   closeRound,
   joinOrCreateTable,
   nextGame,
+  openPicks,
   startRound,
   submitPicks,
   TrifectaError,
@@ -173,6 +175,38 @@ export async function closeRoundAction(
   }
   return run(async (userId) => {
     await closeRound(userId, id.value);
+    return undefined;
+  });
+}
+
+/** 回答公開で、参加者1人の枠を開ける(管理者だけ)。 */
+export async function openPicksAction(
+  tableId: unknown,
+  targetUserId: unknown,
+): Promise<ActionResult> {
+  const id = validate(idSchema, tableId);
+  const target = validate(idSchema, targetUserId);
+  if (!id.ok || !target.ok) {
+    await requireTrifectaUser();
+    return { ok: false, error: "入力が正しくありません" };
+  }
+  return run(async (userId) => {
+    await openPicks(userId, id.value, target.value);
+    return undefined;
+  });
+}
+
+/** 回答公開を終えて、正解発表へ進む(管理者だけ)。 */
+export async function announceResultAction(
+  tableId: unknown,
+): Promise<ActionResult> {
+  const id = validate(idSchema, tableId);
+  if (!id.ok) {
+    await requireTrifectaUser();
+    return id;
+  }
+  return run(async (userId) => {
+    await announceResult(userId, id.value);
     return undefined;
   });
 }

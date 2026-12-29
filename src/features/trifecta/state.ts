@@ -6,7 +6,7 @@
  * 返す内容は、ここで「入れるもの」だけを組み立てる。画面で隠すのではなく、
  * そもそもレスポンスに入れないことで、ネタバレを防ぐ。メールアドレスは、材料にも含めない。
  */
-import type { HitType } from "./scoring";
+import { topPicks, type HitType } from "./scoring";
 import { toThemeId, type ThemeId } from "./themes";
 
 /** オンラインとみなす、最後に状態を取りに来てからの時間(ミリ秒)。 */
@@ -16,7 +16,7 @@ export const ONLINE_WINDOW_MS = 30_000;
 const FALLBACK_NAME = "名無し";
 
 /** テーブルの段階。 */
-export type Phase = "WAITING" | "ANSWERING" | "REVEALED";
+export type Phase = "WAITING" | "ANSWERING" | "PRESENTING" | "REVEALED";
 
 /** 回の状態。 */
 export type RoundStatus = "OPEN" | "CLOSED" | "CANCELED";
@@ -42,6 +42,8 @@ export type RawState = {
     theme: string;
     status: RoundStatus;
     closedAt: Date | null;
+    /** 回答公開で、枠を開けた参加者のID。 */
+    openedUserIds: string[];
   } | null;
   /** 現在の回の、全員分の回答。 */
   picks: {
@@ -82,6 +84,14 @@ export type ResultRow = {
   rank: number;
 };
 
+/** 回答公開の、参加者1人分。 */
+export type PresenterView = {
+  userId: string;
+  displayName: string;
+  /** 上位3つ。まだ開けていない人は null(中身を送らないことで、覗けないようにする)。 */
+  picks: number[] | null;
+};
+
 /** 回の情報。回答中は「誰が回答済みか」と自分の選択だけ。締め切り後は、全員分の結果が加わる。 */
 export type RoundView = {
   id: string;
@@ -98,6 +108,8 @@ export type RoundView = {
   ownerPicks: number[] | null;
   /** 締め切り後だけ。全員の結果(新しい合計の降順)。 */
   results: ResultRow[] | null;
+  /** 回答公開中だけ。オーナー以外の回答者(名前の順)。 */
+  presenters: PresenterView[] | null;
 };
 
 /** 出題待ちで見せる、現在の合計点。 */
@@ -218,6 +230,29 @@ function buildRoundView(
       status: "OPEN",
       ownerPicks: null,
       results: null,
+      presenters: null,
+    };
+  }
+
+  // 回答公開中は、正解も点も返さない(点がわかると、正解が推測できるため)
+  if (raw.table.phase === "PRESENTING") {
+    const presenters = raw.picks
+      .filter((p) => p.userId !== round.ownerUserId)
+      .map((p) => ({
+        userId: p.userId,
+        displayName: displayName(p.userId),
+        picks: round.openedUserIds.includes(p.userId)
+          ? topPicks(p.picks)
+          : null,
+      }))
+      // 点の順などにすると正解が推測できるので、名前の順にする
+      .sort((a, b) => a.displayName.localeCompare(b.displayName, "ja"));
+    return {
+      ...base,
+      status: "CLOSED",
+      ownerPicks: null,
+      results: null,
+      presenters,
     };
   }
 
@@ -269,5 +304,6 @@ function buildRoundView(
     ownerPicks:
       raw.picks.find((p) => p.userId === round.ownerUserId)?.picks ?? null,
     results: rankRows(rows, (row) => row.newTotal),
+    presenters: null,
   };
 }

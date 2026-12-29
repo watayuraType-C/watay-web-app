@@ -1,5 +1,5 @@
 /**
- * ゲーム画面の本体。状態を2秒ごとに取得し、段階(出題待ち / 回答 / 発表 / 結果)に応じて中身を切り替える。
+ * ゲーム画面の本体。状態を2秒ごとに取得し、段階(出題待ち / 回答 / 回答公開 / 発表 / 結果)に応じて中身を切り替える。
  */
 "use client";
 
@@ -7,6 +7,7 @@ import { useState } from "react";
 import { THEME_IDS, type ThemeId } from "@/features/trifecta/themes";
 import { AnswerScreen } from "./answer-screen";
 import { Header } from "./header";
+import { PresentationScreen } from "./presentation-screen";
 import { ResultScreen } from "./result-screen";
 import { RevealScreen } from "./reveal-screen";
 import { Screen } from "./ui";
@@ -66,6 +67,15 @@ export function GameScreen({ tableId }: { tableId: string }) {
         {state.table.phase === "ANSWERING" && round && (
           // 回が変わったら、選択の状態を作り直すために、回のIDを key にする
           <AnswerScreen
+            key={round.id}
+            state={state}
+            round={round}
+            isAdmin={isAdmin}
+            refresh={refresh}
+          />
+        )}
+        {state.table.phase === "PRESENTING" && round && (
+          <PresentationScreen
             key={round.id}
             state={state}
             round={round}

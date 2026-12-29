@@ -184,6 +184,8 @@ model TrifectaRound {
   theme       String    @default("sky")
   // OPEN(回答中) / CLOSED(締め切り済み) / CANCELED(中止)。値の検証は、アプリ側(Zod)
   status      String    @default("OPEN")
+  // 回答公開で、管理者が枠を開けた参加者のID。全員の画面で同じ人を開くため、DBに持つ
+  openedUserIds String[] @default([]) @map("opened_user_ids")
   createdAt   DateTime  @default(now()) @map("created_at")
   closedAt    DateTime? @map("closed_at")
 
