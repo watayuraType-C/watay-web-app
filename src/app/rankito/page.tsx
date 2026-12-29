@@ -3,6 +3,7 @@
  */
 import { JoinForm } from "@/components/game/join-form";
 import { requireRankitoUser } from "@/features/rankito/require-rankito-user";
+import { Logo } from "./_components/logo";
 import { Screen } from "./_components/ui";
 import { joinTable } from "./actions";
 
@@ -28,10 +29,11 @@ export default async function RankitoEntryPage({
         <p className="text-xs tracking-[0.35em] text-tf-muted">
           TELL IT. RANK IT.
         </p>
-        <h1 className="tf-title mt-3 text-5xl font-black tracking-[0.12em]">
-          RANKITO
+        <h1 className="mt-5 flex justify-center">
+          <span className="sr-only">RANKITO</span>
+          <Logo size="large" />
         </h1>
-        <p className="mt-3 text-sm text-tf-muted">
+        <p className="mt-5 text-sm font-bold text-tf-muted">
           数字を言わずに、たとえて並べよう
         </p>
       </div>

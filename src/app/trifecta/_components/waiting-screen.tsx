@@ -9,7 +9,7 @@ import {
   MAX_QUESTION_LENGTH,
   startRoundSchema,
 } from "@/features/trifecta/schema";
-import type { ThemeId } from "@/features/game/themes";
+import type { ThemeId } from "@/features/trifecta/themes";
 import { OPTION_COUNT } from "@/features/trifecta/scoring";
 import type { TableStateView } from "@/features/trifecta/state";
 import { draftRoundAction, startRoundAction } from "../actions";
@@ -18,6 +18,7 @@ import { Standings } from "@/components/game/standings";
 import { ThemePicker } from "@/components/game/theme-picker";
 import { CARD, ErrorMessage, INPUT, PRIMARY_BUTTON, TEXTAREA } from "./ui";
 import { useAction } from "@/components/game/use-action";
+import { THEME_OPTIONS } from "./theme-options";
 
 /**
  * 出題待ちの画面を表示する。
@@ -163,7 +164,11 @@ function StartForm({
       <p className="text-xs font-bold text-tf-muted">
         カラーモード(選ぶと、全員の画面の色が変わります)
       </p>
-      <ThemePicker value={theme} onChange={onThemeChange} />
+      <ThemePicker
+        options={THEME_OPTIONS}
+        value={theme}
+        onChange={onThemeChange}
+      />
 
       {touched && !parsed.success && (
         <p className="text-sm text-tf-muted">

@@ -4,7 +4,7 @@
  */
 import { z } from "zod";
 import { idSchema } from "@/features/game/schema";
-import { DEFAULT_THEME, THEME_IDS } from "@/features/game/themes";
+import { DEFAULT_THEME, THEME_IDS } from "@/features/rankito/themes";
 
 /** 1テーブルの、最大人数。多いと、並べる画面が長くなるため、少なめにしている。 */
 export const MAX_MEMBERS = 10;

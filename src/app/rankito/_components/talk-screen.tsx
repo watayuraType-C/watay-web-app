@@ -26,6 +26,7 @@ import {
   reorderCardsAction,
   saveHintAction,
 } from "../actions";
+import { MyNumberCard, PositionMark } from "./playing-card";
 import { EdgeLabel, TopicCard } from "./topic-card";
 
 /** 相談の画面を表示する。 */
@@ -97,12 +98,10 @@ function HintForm({
       className={`${CARD} flex flex-col gap-3 p-4`}
     >
       <div className="text-center">
-        <p className="text-xs font-bold text-tf-muted">
+        <p className="mb-3 text-xs font-bold text-tf-muted">
           あなたの数字(口に出さないで!)
         </p>
-        <p className="tf-title text-7xl font-black tabular-nums leading-tight">
-          {number}
-        </p>
+        <MyNumberCard number={number} />
       </div>
       <label className="text-xs font-bold text-tf-muted" htmlFor="hint">
         この数字を、お題でたとえると?
@@ -230,6 +229,10 @@ function CardOrder({
         renderItem={(index) => (
           <HintLabel card={cards[index]} isMe={cards[index].userId === me} />
         )}
+        // 見るだけのときは、右端に持ち手がないので、文字が飾り枠に重ならないように余白を取る
+        rowClassName={`rk-card min-h-20 ${onChange ? "" : "[&&]:pr-4"}`}
+        tilt
+        renderPosition={(position) => <PositionMark position={position} />}
         readOnly={!onChange}
         onChange={(next) => onChange?.(toIds(next))}
         onCommit={(next) => onCommit?.(toIds(next))}
@@ -250,7 +253,7 @@ function HintLabel({ card, isMe }: { card: CardView; isMe: boolean }) {
       {card.hint === null ? (
         <span className="text-tf-muted">考え中…</span>
       ) : (
-        <span className="text-base font-bold">{card.hint}</span>
+        <span className="text-lg leading-snug font-black">{card.hint}</span>
       )}
     </>
   );

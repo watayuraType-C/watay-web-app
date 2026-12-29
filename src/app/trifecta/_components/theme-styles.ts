@@ -1,38 +1,11 @@
 /**
  * カラーモードごとの、配色と背景の図形の定義。画面は、ここの値を CSS 変数として受け取って使う。
  * こうしておくと、モードを足しても、各画面の作りは変えずに済む。
- * モードの種類と名前は、サーバーでも使うので、`src/features/game/themes.ts` にある。
+ * モードの種類と名前は、サーバーでも使うので、`src/features/trifecta/themes.ts` にある。
  */
 import type { CSSProperties } from "react";
-import type { ThemeId } from "@/features/game/themes";
-
-/** 1つのモードの配色。すべて `#rrggbb` で書く(コントラスト比を、テストで計算するため)。 */
-export type ThemeColors = {
-  /** ページ全体の背景。 */
-  bg: string;
-  /** 本文の文字。 */
-  text: string;
-  /** 補助の文字(説明文など)。 */
-  muted: string;
-  /** カード(面)の背景。実際は、少し透かして使う。 */
-  surface: string;
-  /** カードの中の、行などの背景。 */
-  surface2: string;
-  /** 細い線。 */
-  line: string;
-  /** 強調色。ボタンや順位のバッジの背景に使う。 */
-  accent: string;
-  /** 強調色の上に載せる文字。 */
-  onAccent: string;
-  /** 強調色の文字版。見出しなど、背景の上に直接置く強調の文字に使う。 */
-  ink: string;
-  /** 背景の図形に使う色(やわらかい色)。 */
-  c1: string;
-  c2: string;
-  c3: string;
-  /** 紙吹雪の色(はっきりした色)。 */
-  confetti: readonly [string, string, string, string];
-};
+import { colorVars, type ThemeColors } from "@/components/game/theme-vars";
+import type { ThemeId } from "@/features/trifecta/themes";
 
 /** 背景の図形の種類。 */
 export type ShapeKind =
@@ -340,29 +313,8 @@ export const THEME_STYLES: Record<ThemeId, ThemeStyle> = {
   },
 };
 
-/**
- * モードの配色を、CSS 変数にして返す。画面全体の外枠の `style` に渡すと、その中の全部の部品が、この色を使える。
- */
+/** モードの配色を、CSS 変数にして返す。 */
 export function themeVars(id: ThemeId): CSSProperties {
   const { dark, colors } = THEME_STYLES[id];
-  return {
-    "--tf-bg": colors.bg,
-    "--tf-text": colors.text,
-    "--tf-muted": colors.muted,
-    "--tf-surface": colors.surface,
-    "--tf-surface2": colors.surface2,
-    "--tf-line": colors.line,
-    "--tf-accent": colors.accent,
-    "--tf-on-accent": colors.onAccent,
-    "--tf-ink": colors.ink,
-    "--tf-c1": colors.c1,
-    "--tf-c2": colors.c2,
-    "--tf-c3": colors.c3,
-    "--tf-k1": colors.confetti[0],
-    "--tf-k2": colors.confetti[1],
-    "--tf-k3": colors.confetti[2],
-    "--tf-k4": colors.confetti[3],
-    // 選択欄などの、ブラウザ標準の部品の色合いを、背景に合わせる
-    colorScheme: dark ? "dark" : "light",
-  } as CSSProperties;
+  return colorVars(colors, dark);
 }

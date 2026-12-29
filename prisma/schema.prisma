@@ -184,7 +184,7 @@ model TrifectaRound {
   // 選択肢7個の文字列の配列。個数は、DBの CHECK 制約でも守る
   options     Json
   ownerUserId String    @map("owner_user_id")
-  // カラーモードの名前。種類はコード(src/features/game/themes.ts)で決め、検証はアプリ側(Zod)。
+  // カラーモードの名前。種類はコード(src/features/trifecta/themes.ts)で決め、検証はアプリ側(Zod)。
   // 種類を増やすたびにマイグレーションが要らないよう、enum にせず文字列で持つ
   theme       String    @default("sky")
   // OPEN(回答中) / CLOSED(締め切り済み) / CANCELED(中止)。値の検証は、アプリ側(Zod)
@@ -276,7 +276,7 @@ model RankitoRound {
   topic          String
   lowLabel       String   @map("low_label")
   highLabel      String   @map("high_label")
-  // カラーモードの名前(src/features/game/themes.ts)
+  // カラーモードの名前(src/features/rankito/themes.ts)。出題のときに必ず入れる。定義にない値は、読むときに既定に戻す
   theme          String   @default("sky")
   // カードの並び(ユーザーID)。小さい側が先頭。並べ替えは全体を1回で書き換えるので、配列で持つ
   orderedUserIds String[] @map("ordered_user_ids")

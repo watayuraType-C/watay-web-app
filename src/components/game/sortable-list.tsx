@@ -12,6 +12,9 @@ import { useRef, useState, type ReactNode } from "react";
 /** 行と行の間の余白(px)。見た目の `gap-2`(8px)と同じにしておく。 */
 const GAP = 8;
 
+/** 行の傾き(度)。大きくすると読みにくいので、ごくわずかにする。 */
+const TILTS = [-0.9, 0.7, -0.4, 1, -0.7, 0.5];
+
 /** ドラッグ中の情報。 */
 type Drag = {
   /** 動かしている行(選択肢の番号)。 */
@@ -59,6 +62,9 @@ export function SortableList({
   onCommit,
   readOnly = false,
   renderItem,
+  rowClassName,
+  tilt = false,
+  renderPosition,
 }: {
   order: number[];
   labels: string[];
@@ -72,6 +78,12 @@ export function SortableList({
   readOnly?: boolean;
   /** 行の中身。省略すると、`labels` の文字をそのまま出す。 */
   renderItem?: (item: number) => ReactNode;
+  /** 行の枠と背景のクラス。省略すると、標準の見た目(上位だけ強調)になる。 */
+  rowClassName?: string;
+  /** 手で置いたカードのように、行をわずかに傾ける。 */
+  tilt?: boolean;
+  /** 順位の見た目。省略すると、丸いバッジにする。 */
+  renderPosition?: (position: number) => ReactNode;
 }) {
   const listRef = useRef<HTMLOListElement>(null);
   const dividerRef = useRef<HTMLLIElement>(null);
@@ -188,25 +200,38 @@ export function SortableList({
             // 偶数にして、間に区切り線(奇数)を差し込めるようにする
             style={{
               order: index * 2,
+              // 傾きは、行ごとに決まった値にする(並べ替えても、そのカードの傾きは変わらない)。
+              // ドラッグの移動(transform)とぶつからないよう、別のプロパティ(rotate)で指定する
+              rotate:
+                tilt && !isDragged
+                  ? `${TILTS[item % TILTS.length]}deg`
+                  : undefined,
               transform: isDragged
                 ? `translateY(${dragShift}px) scale(1.02)`
                 : undefined,
             }}
-            className={`flex min-h-12 select-none items-stretch gap-2 rounded-2xl border-2 py-0.5 pr-0.5 pl-2.5 backdrop-blur-md transition-colors ${
-              isTop
-                ? "border-tf-accent bg-tf-accent/12 shadow-sm"
-                : "border-tf-line bg-tf-surface/70"
+            className={`flex min-h-12 select-none items-stretch gap-2 py-0.5 pr-0.5 pl-2.5 ${
+              rowClassName ??
+              `rounded-2xl border-2 backdrop-blur-md transition-colors ${
+                isTop
+                  ? "border-tf-accent bg-tf-accent/12 shadow-sm"
+                  : "border-tf-line bg-tf-surface/70"
+              }`
             } ${isDragged ? "relative z-10 shadow-2xl shadow-black/60" : ""}`}
           >
-            <span
-              className={`mt-2 flex size-7 shrink-0 items-center justify-center self-start rounded-full text-sm font-black ${
-                isTop
-                  ? "bg-tf-accent text-tf-on-accent shadow"
-                  : "bg-tf-surface2 text-tf-muted"
-              }`}
-            >
-              {index + 1}
-            </span>
+            {renderPosition ? (
+              renderPosition(index + 1)
+            ) : (
+              <span
+                className={`mt-2 flex size-7 shrink-0 items-center justify-center self-start rounded-full text-sm font-black ${
+                  isTop
+                    ? "bg-tf-accent text-tf-on-accent shadow"
+                    : "bg-tf-surface2 text-tf-muted"
+                }`}
+              >
+                {index + 1}
+              </span>
+            )}
             {/* 長い文章でも読めるように、折り返して全文を出す。選択肢に入れた改行も、そのまま表示する */}
             <span className="min-w-0 flex-1 whitespace-pre-wrap break-words py-2.5 text-sm leading-relaxed">
               {renderItem ? renderItem(item) : label}

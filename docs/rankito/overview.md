@@ -48,7 +48,7 @@
 | ネタバレ防止 | 開くまで、他の人の数字を、APIのレスポンスに含めない(管理者にも) |
 | 状態の取得 | 2秒ごとのポーリング |
 | 権限 | 特殊機能。キーは `rankito`、役割は `user` のみ。加えて、テーブルのメンバーであることを、毎回確認する |
-| 見た目 | trifecta と同じ10種類のカラーモード(回ごと)、背景、暗い色のヘッダー。タイトルロゴは、RANKITO 専用のものを作る |
+| 見た目 | 画面の構成(ヘッダー、回ごとのカラーモードなど)は trifecta にならうが、**別のゲームだと、ひと目で分かるように**、配色・背景・質感は RANKITO 専用にする。詳細は [screens.md](screens.md) |
 
 ## 対象外(今回は作らない)
 
@@ -76,4 +76,4 @@
 |---|---|
 | `src/features/rankito/` | 得点・状態の組み立て・DB操作・入力の検査 |
 | `src/app/rankito/` | 画面と Server Action |
-| `src/features/game/`、`src/components/game/` | trifecta と共通の処理と部品(カラーモード、背景、並べ替え、テーブル情報の枠など) |
+| `src/features/game/`、`src/components/game/` | trifecta と共通の処理と部品(並べ替え、AIの下書き欄、テーブル情報の枠など) |

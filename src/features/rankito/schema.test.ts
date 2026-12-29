@@ -9,7 +9,7 @@ const valid = {
   lowLabel: "いらない",
   highLabel: "絶対ほしい",
   playerIds: ["a", "b"],
-  theme: "mint",
+  theme: "melon",
 };
 
 describe("startRoundSchema", () => {

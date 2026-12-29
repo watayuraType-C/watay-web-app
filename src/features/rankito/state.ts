@@ -11,7 +11,7 @@ import {
   type RawMember,
   type StandingRow,
 } from "@/features/game/members";
-import { toThemeId, type ThemeId } from "@/features/game/themes";
+import { toThemeId, type ThemeId } from "@/features/rankito/themes";
 import { judgeOrder } from "./cards";
 
 /** テーブルの段階。出題待ち / 相談 / めくり中 / 結果。 */

@@ -4,10 +4,7 @@
  * 色は、カラーモードごとの CSS 変数(globals.css の `tf-*`)を使うので、モードを変えると、全部の部品の色が変わる。
  */
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { DEFAULT_THEME, type ThemeId } from "@/features/game/themes";
-import { Backdrop } from "./backdrop";
-import { themeVars } from "./theme-styles";
+import type { CSSProperties, ReactNode } from "react";
 
 /** ヘッダーに出す、ゲームの名前とロゴ。 */
 export type Brand = {
@@ -15,29 +12,35 @@ export type Brand = {
   name: string;
   /** ロゴを押したときの行き先(ゲームの入口)。 */
   href: string;
-  /** ロゴの印。 */
-  mark: ReactNode;
+  /** ロゴの見た目。 */
+  logo: ReactNode;
 };
 
 /**
- * 画面全体の外枠。カラーモードの色を CSS 変数として渡し、背景の図形を後ろに描く。
- * `theme` を省略すると、既定のモード(入口の画面など)。
+ * 画面全体の外枠。カラーモードの色を CSS 変数として渡し、背景を後ろに描く。
+ * `skin` は、部品の質感の名前。`paper`(RANKITO)にすると、ガラス風の部品が、厚みのある紙に変わる(globals.css)。
  */
 export function Screen({
   brand,
+  vars,
+  backdrop,
+  skin,
   children,
-  theme = DEFAULT_THEME,
 }: {
   brand: Brand;
+  /** カラーモードの CSS 変数。 */
+  vars: CSSProperties;
+  backdrop: ReactNode;
+  skin?: "paper";
   children: ReactNode;
-  theme?: ThemeId;
 }) {
   return (
     <div
-      style={themeVars(theme)}
+      style={vars}
+      data-skin={skin}
       className="relative min-h-dvh overflow-x-clip bg-tf-bg text-tf-text"
     >
-      <Backdrop theme={theme} />
+      {backdrop}
       <SiteHeader brand={brand} />
       <main className="relative z-10 mx-auto flex w-full max-w-[480px] flex-col px-4 pb-12 sm:max-w-[640px]">
         {children}
@@ -53,18 +56,14 @@ export function Screen({
  */
 function SiteHeader({ brand }: { brand: Brand }) {
   return (
-    <header className="relative z-20 border-b border-white/10 bg-slate-950/85 pt-[env(safe-area-inset-top)] shadow-lg shadow-black/20 backdrop-blur-xl">
+    <header className="game-header relative z-20 border-b border-white/10 bg-slate-950/85 pt-[env(safe-area-inset-top)] shadow-lg shadow-black/20 backdrop-blur-xl">
       <div className="mx-auto flex h-14 w-full max-w-[480px] items-center justify-between gap-3 px-4 sm:max-w-[640px]">
         <Link
           href={brand.href}
           aria-label={`${brand.name} の入口へ`}
           className="flex items-center gap-2"
         >
-          {brand.mark}
-          {/* 暗い背景の上なので、白から、モードの明るい色へ変わる文字にする */}
-          <span className="bg-linear-to-r from-white via-[var(--tf-k1)] to-white bg-clip-text text-2xl font-black tracking-[0.14em] text-transparent">
-            {brand.name}
-          </span>
+          {brand.logo}
         </Link>
         {/* ラーメンコンシェルジュのヘッダーと同じく、アプリ全体のトップへ戻る出口を右に置く */}
         <Link
@@ -79,7 +78,7 @@ function SiteHeader({ brand }: { brand: Brand }) {
       {/* ヘッダーの下端を飾る、モードの色の細い光の線 */}
       <div
         aria-hidden
-        className="absolute inset-x-0 -bottom-px h-px bg-linear-to-r from-transparent via-[var(--tf-k1)] to-transparent opacity-80"
+        className="game-header-glow absolute inset-x-0 -bottom-px h-px bg-linear-to-r from-transparent via-[var(--tf-k1)] to-transparent opacity-80"
       />
     </header>
   );

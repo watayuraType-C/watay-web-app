@@ -16,7 +16,7 @@ import {
   type StandingRow,
 } from "@/features/game/members";
 import { topPicks, type HitType } from "./scoring";
-import { toThemeId, type ThemeId } from "@/features/game/themes";
+import { toThemeId, type ThemeId } from "@/features/trifecta/themes";
 
 /** テーブルの段階。 */
 export type Phase = "WAITING" | "ANSWERING" | "PRESENTING" | "REVEALED";

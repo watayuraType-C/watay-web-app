@@ -4,7 +4,7 @@
  */
 import { z } from "zod";
 import { OPTION_COUNT } from "./scoring";
-import { DEFAULT_THEME, THEME_IDS } from "@/features/game/themes";
+import { DEFAULT_THEME, THEME_IDS } from "@/features/trifecta/themes";
 
 // テーブル名・ID・AIへの希望の検査は、ほかのゲームと共通
 export {

@@ -3,7 +3,9 @@
  */
 import type { ReactNode } from "react";
 import { Screen as GameFrame, type Brand } from "@/components/game/ui";
-import type { ThemeId } from "@/features/game/themes";
+import { DEFAULT_THEME, type ThemeId } from "@/features/trifecta/themes";
+import { Backdrop } from "./backdrop";
+import { themeVars } from "./theme-styles";
 
 export {
   CARD,
@@ -18,39 +20,59 @@ export {
 const BRAND: Brand = {
   name: "TRIFECTA",
   href: "/trifecta",
-  mark: (
-    <svg aria-hidden viewBox="0 0 24 24" className="h-6 w-6" fill="none">
-      <rect
-        x="1"
-        y="10"
-        width="6.5"
-        height="13"
-        rx="1.5"
-        fill="var(--tf-k2)"
-        opacity="0.8"
-      />
-      <rect
-        x="8.75"
-        y="2"
-        width="6.5"
-        height="21"
-        rx="1.5"
-        fill="var(--tf-k1)"
-      />
-      <rect
-        x="16.5"
-        y="14"
-        width="6.5"
-        height="9"
-        rx="1.5"
-        fill="var(--tf-k3)"
-        opacity="0.7"
-      />
-    </svg>
+  logo: (
+    <>
+      <svg aria-hidden viewBox="0 0 24 24" className="h-6 w-6" fill="none">
+        <rect
+          x="1"
+          y="10"
+          width="6.5"
+          height="13"
+          rx="1.5"
+          fill="var(--tf-k2)"
+          opacity="0.8"
+        />
+        <rect
+          x="8.75"
+          y="2"
+          width="6.5"
+          height="21"
+          rx="1.5"
+          fill="var(--tf-k1)"
+        />
+        <rect
+          x="16.5"
+          y="14"
+          width="6.5"
+          height="9"
+          rx="1.5"
+          fill="var(--tf-k3)"
+          opacity="0.7"
+        />
+      </svg>
+      {/* 暗い背景の上なので、白から、モードの明るい色へ変わる文字にする */}
+      <span className="bg-linear-to-r from-white via-[var(--tf-k1)] to-white bg-clip-text text-2xl font-black tracking-[0.14em] text-transparent">
+        TRIFECTA
+      </span>
+    </>
   ),
 };
 
 /** 画面全体の外枠。`theme` を省略すると、既定のモード(入口の画面など)。 */
-export function Screen(props: { children: ReactNode; theme?: ThemeId }) {
-  return <GameFrame brand={BRAND} {...props} />;
+export function Screen({
+  theme = DEFAULT_THEME,
+  children,
+}: {
+  theme?: ThemeId;
+  children: ReactNode;
+}) {
+  return (
+    <GameFrame
+      brand={BRAND}
+      vars={themeVars(theme)}
+      backdrop={<Backdrop theme={theme} />}
+    >
+      {children}
+    </GameFrame>
+  );
 }

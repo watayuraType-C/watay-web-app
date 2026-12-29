@@ -22,7 +22,7 @@ function raw(phase: Phase, revealedCount = 0): RawState {
       topic: "お題",
       lowLabel: "小",
       highLabel: "大",
-      theme: "mint",
+      theme: "melon",
       orderedUserIds: ["b", "a", "c"],
       revealedCount,
     },
@@ -102,7 +102,7 @@ describe("結果(FINISHED)と出題待ち(WAITING)", () => {
   it("出題待ちでは、回の情報を返さず、直前の回のカラーモードを引き継ぐ", () => {
     const view = buildRankitoState(raw("WAITING"), "a", NOW);
     expect(view.round).toBeNull();
-    expect(view.theme).toBe("mint");
+    expect(view.theme).toBe("melon");
     expect(view.standings).not.toBeNull();
     expect(JSON.stringify(view)).not.toMatch(/71|83|97/);
   });

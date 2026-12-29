@@ -16,9 +16,10 @@ import type {
   RoundView,
 } from "@/features/rankito/state";
 import { nextGameAction, revealNextAction } from "../actions";
+import { FlipCard, PositionMark } from "./playing-card";
 import { EdgeLabel, TopicCard } from "./topic-card";
 
-/** 最後の1枚が開いてから、結果を出すまでの時間(ミリ秒)。覆いが抜けて、揺れ終わるのを待つ。 */
+/** 最後の1枚が開いてから、結果を出すまでの時間(ミリ秒)。めくれて、揺れ終わるのを待つ。 */
 const RESULT_DELAY_MS = 1500;
 
 /** めくる画面・結果の画面を表示する。 */
@@ -132,7 +133,7 @@ export function RevealScreen({
   );
 }
 
-/** 数字のカード1枚。開くまでは、数字の場所に覆いをかける。 */
+/** 数字のカード1枚。開くまでは、数字を裏向きにしておく。 */
 function NumberCard({
   card,
   position,
@@ -145,30 +146,29 @@ function NumberCard({
   /** 並べた順位。 */
   position: number;
   isMe: boolean;
-  /** 開くときに、演出を流すか。 */
+  /** 順番が崩れたときに、揺らすか。 */
   animate: boolean;
   /** 1つ前のカードより、数字が小さいか(順番が崩れた)。 */
   outOfOrder: boolean;
   showResult: boolean;
 }) {
-  const open = card.number !== null;
   const result = showResult ? card.result : null;
 
   return (
     <li
-      className={`tf-glass flex items-center gap-3 rounded-2xl p-3 ${
-        isMe ? "outline-2 outline-tf-accent" : ""
+      className={`rk-card flex items-center gap-2 p-3 ${
+        isMe ? "outline-3 outline-offset-2 outline-tf-accent" : ""
       } ${outOfOrder && animate ? "animate-rankito-shake" : ""}`}
     >
-      <span className="w-5 shrink-0 text-center font-black text-tf-ink">
-        {position}
-      </span>
+      <PositionMark position={position} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-xs text-tf-muted">
           {card.displayName}
           {isMe && "(自分)"}
         </p>
-        <p className="break-words font-bold">{card.hint}</p>
+        <p className="break-words text-lg leading-snug font-black">
+          {card.hint}
+        </p>
         {result && (
           <p className="mt-0.5 text-xs font-bold">
             {result.point === 1
@@ -177,23 +177,7 @@ function NumberCard({
           </p>
         )}
       </div>
-      <span
-        className={`relative flex h-14 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl text-3xl font-black tabular-nums ${
-          outOfOrder ? "bg-red-600 text-white" : "bg-tf-surface2"
-        }`}
-      >
-        {card.number}
-        {(!open || animate) && (
-          <span
-            aria-hidden
-            className={`tf-primary absolute inset-0 flex items-center justify-center ${
-              open ? "animate-trifecta-uncover" : ""
-            }`}
-          >
-            ？
-          </span>
-        )}
-      </span>
+      <FlipCard number={card.number} alert={outOfOrder} />
     </li>
   );
 }

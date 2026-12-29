@@ -15,7 +15,7 @@ import {
   TEXTAREA,
 } from "@/components/game/ui";
 import { useAction } from "@/components/game/use-action";
-import type { ThemeId } from "@/features/game/themes";
+import type { ThemeId } from "@/features/rankito/themes";
 import {
   MAX_LABEL_LENGTH,
   MAX_TOPIC_LENGTH,
@@ -23,6 +23,7 @@ import {
 } from "@/features/rankito/schema";
 import type { RankitoStateView } from "@/features/rankito/state";
 import { draftTopicAction, startRoundAction } from "../actions";
+import { THEME_OPTIONS } from "./theme-options";
 
 /** 出題待ちの画面を表示する。 */
 export function WaitingScreen({
@@ -194,7 +195,11 @@ function StartForm({
       <p className="text-xs font-bold text-tf-muted">
         カラーモード(選ぶと、全員の画面の色が変わります)
       </p>
-      <ThemePicker value={theme} onChange={onThemeChange} />
+      <ThemePicker
+        options={THEME_OPTIONS}
+        value={theme}
+        onChange={onThemeChange}
+      />
 
       {touched && !parsed.success && (
         <p className="text-sm text-tf-muted">

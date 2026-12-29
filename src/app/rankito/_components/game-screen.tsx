@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { TableHeader } from "@/components/game/table-header";
 import { useTableState } from "@/components/game/use-table-state";
-import { THEME_IDS, type ThemeId } from "@/features/game/themes";
+import { THEME_IDS, type ThemeId } from "@/features/rankito/themes";
 import type { RankitoStateView } from "@/features/rankito/state";
 import { changeAdminAction } from "../actions";
 import { RevealScreen } from "./reveal-screen";

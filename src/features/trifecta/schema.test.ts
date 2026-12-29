@@ -2,7 +2,7 @@
  * 入力の検査(schema.ts)のテスト。
  */
 import { describe, expect, it } from "vitest";
-import { THEMES } from "@/features/game/themes";
+import { THEMES } from "@/features/trifecta/themes";
 import {
   normalizeTableName,
   picksSchema,

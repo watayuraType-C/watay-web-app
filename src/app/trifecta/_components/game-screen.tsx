@@ -7,7 +7,7 @@ import { useState } from "react";
 import { TableHeader } from "@/components/game/table-header";
 import { useTableState } from "@/components/game/use-table-state";
 import type { TableStateView } from "@/features/trifecta/state";
-import { THEME_IDS, type ThemeId } from "@/features/game/themes";
+import { THEME_IDS, type ThemeId } from "@/features/trifecta/themes";
 import { changeAdminAction } from "../actions";
 import { AnswerScreen } from "./answer-screen";
 import { PresentationScreen } from "./presentation-screen";
