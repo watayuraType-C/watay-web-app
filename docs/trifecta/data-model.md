@@ -12,7 +12,7 @@
 | `id` | UUID(主キー) | URLに使う。推測しにくい値にする |
 | `name` | 文字列(**一意**) | テーブル名。保存時に正規化する(下記) |
 | `admin_user_id` | 文字列(`users.id`) | 現在の管理者。外部キー(ユーザーを削除する運用はないが、整合性のため) |
-| `phase` | 文字列 | `WAITING`(出題待ち) / `ANSWERING`(回答中) / `REVEALED`(発表済み) |
+| `phase` | 文字列 | `WAITING`(出題待ち) / `ANSWERING`(回答中) / `PRESENTING`(回答公開) / `REVEALED`(発表済み) |
 | `created_at` / `updated_at` | 日時 | |
 
 ### `trifecta_members`(テーブルのメンバー)
@@ -38,6 +38,7 @@
 | `owner_user_id` | 文字列 | オーナー。出題時点のメンバーから選ぶ |
 | `theme` | 文字列 | カラーモードの名前(例: `sakura`)。既定値は `sky`。種類はコード(`src/features/trifecta/themes.ts`)で決め、値の妥当性はアプリ側(Zod)で検証する。種類を増やしても、マイグレーションは要らない |
 | `status` | 文字列 | `OPEN`(回答中) / `CLOSED`(締め切り済み) / `CANCELED`(中止) |
+| `opened_user_ids` | 文字列の配列 | 回答公開で、枠を開けた参加者のID。既定値は空 |
 | `created_at` / `closed_at` | 日時 | `closed_at` は、締め切り時に入れる |
 
 - **現在の回**: そのテーブルの、`seq` が最大の回。
