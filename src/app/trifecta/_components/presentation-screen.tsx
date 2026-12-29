@@ -11,9 +11,9 @@ import type {
   TableStateView,
 } from "@/features/trifecta/state";
 import { announceResultAction, openPicksAction } from "../actions";
-import { prefersReducedMotion } from "./reveal-effects";
+import { prefersReducedMotion } from "@/components/game/motion";
 import { CARD, ErrorMessage, PRIMARY_BUTTON } from "./ui";
-import { useAction } from "./use-action";
+import { useAction } from "@/components/game/use-action";
 
 /** 枠を開ける間隔(ミリ秒)。3位 → 2位 → 1位の順に、ずらして開ける。 */
 const SLOT_DELAY_MS = 450;

@@ -3,7 +3,7 @@
  * 特に、全モードで、文字が背景に対して読めるだけのコントラスト比があることを、機械的に確かめる。
  */
 import { describe, expect, it } from "vitest";
-import { THEME_IDS, THEMES } from "@/features/trifecta/themes";
+import { THEME_IDS, THEMES } from "@/features/game/themes";
 import { THEME_STYLES, themeVars } from "./theme-styles";
 
 /** `#rrggbb` を、0〜1 の赤・緑・青にする。 */

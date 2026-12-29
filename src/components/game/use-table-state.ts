@@ -4,7 +4,6 @@
  */
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { TableStateView } from "@/features/trifecta/state";
 
 /** 取得の間隔(ミリ秒)。 */
 const POLL_INTERVAL_MS = 2000;
@@ -14,11 +13,12 @@ const UNSTABLE_AFTER = 3;
 
 /**
  * 状態を取得し続ける。
+ * `stateUrl` は状態取得API、`exitPath` は、使えなくなったとき(ログイン切れなど)に戻る入口。
  * `refresh` は、操作の直後に、次の周期を待たずに取得したいときに使う。
  */
-export function useTableState(tableId: string) {
+export function useTableState<T>(stateUrl: string, exitPath: string) {
   const router = useRouter();
-  const [state, setState] = useState<TableStateView | null>(null);
+  const [state, setState] = useState<T | null>(null);
   const [failures, setFailures] = useState(0);
   // 取得を、同時に何本も走らせないための目印
   const inFlight = useRef(false);
@@ -27,16 +27,16 @@ export function useTableState(tableId: string) {
     if (inFlight.current) return;
     inFlight.current = true;
     try {
-      const response = await fetch(`/api/trifecta/tables/${tableId}/state`, {
+      const response = await fetch(stateUrl, {
         cache: "no-store",
       });
       if (response.status === 401 || response.status === 403) {
         // ログイン切れ・権限なし・メンバーでない場合は、入口へ戻す
-        router.replace("/trifecta");
+        router.replace(exitPath);
         return;
       }
       if (!response.ok) throw new Error(`status ${response.status}`);
-      setState((await response.json()) as TableStateView);
+      setState((await response.json()) as T);
       setFailures(0);
     } catch {
       // 画面は壊さず、次の周期で再試行する
@@ -44,7 +44,7 @@ export function useTableState(tableId: string) {
     } finally {
       inFlight.current = false;
     }
-  }, [tableId, router]);
+  }, [stateUrl, exitPath, router]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;

@@ -3,7 +3,7 @@
  * 成功したら、すぐ状態を取り直して、画面に反映する。
  */
 import { useState } from "react";
-import type { ActionResult } from "../actions";
+import type { ActionResult } from "@/features/game/action-result";
 
 /**
  * `run` に、Server Action を呼ぶ関数を渡すと、実行中の表示と、失敗の表示を管理する。

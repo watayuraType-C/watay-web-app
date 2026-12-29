@@ -1,10 +1,10 @@
 /**
  * カラーモードごとの、配色と背景の図形の定義。画面は、ここの値を CSS 変数として受け取って使う。
  * こうしておくと、モードを足しても、各画面の作りは変えずに済む。
- * モードの種類と名前は、サーバーでも使うので、`src/features/trifecta/themes.ts` にある。
+ * モードの種類と名前は、サーバーでも使うので、`src/features/game/themes.ts` にある。
  */
 import type { CSSProperties } from "react";
-import type { ThemeId } from "@/features/trifecta/themes";
+import type { ThemeId } from "@/features/game/themes";
 
 /** 1つのモードの配色。すべて `#rrggbb` で書く(コントラスト比を、テストで計算するため)。 */
 export type ThemeColors = {

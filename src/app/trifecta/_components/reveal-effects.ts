@@ -75,14 +75,6 @@ export const STEP_TIMES_MS = [700, 2200, 4200, 6700] as const;
 /** 全部の段階が終わった状態(自分の結果まで表示)の番号。 */
 export const FINAL_STEP = STEP_TIMES_MS.length;
 
-/** 「動きを減らす」設定(OSの設定)が有効かを返す。有効な人には、アニメーションを使わない。 */
-export function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
-
 /** 演出を見た回かを記録する場所の名前。同じ端末で、リロードのたびに演出が流れないようにする。 */
 const seenKey = (roundId: string) => `trifecta:revealed:${roundId}`;
 

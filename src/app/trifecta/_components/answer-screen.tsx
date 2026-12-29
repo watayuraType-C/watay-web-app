@@ -13,9 +13,9 @@ import {
   closeRoundAction,
   submitPicksAction,
 } from "../actions";
-import { SortableList } from "./sortable-list";
+import { SortableList } from "@/components/game/sortable-list";
 import { CARD, ErrorMessage, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./ui";
-import { useAction } from "./use-action";
+import { useAction } from "@/components/game/use-action";
 
 /** 保存の状態。 */
 type SaveState = "idle" | "saving" | "error";

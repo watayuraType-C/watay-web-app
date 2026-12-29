@@ -4,21 +4,26 @@
 "use client";
 
 import { useState } from "react";
-import { THEME_IDS, type ThemeId } from "@/features/trifecta/themes";
+import { TableHeader } from "@/components/game/table-header";
+import { useTableState } from "@/components/game/use-table-state";
+import type { TableStateView } from "@/features/trifecta/state";
+import { THEME_IDS, type ThemeId } from "@/features/game/themes";
+import { changeAdminAction } from "../actions";
 import { AnswerScreen } from "./answer-screen";
-import { Header } from "./header";
 import { PresentationScreen } from "./presentation-screen";
 import { ResultScreen } from "./result-screen";
 import { RevealScreen } from "./reveal-screen";
 import { Screen } from "./ui";
-import { useTableState } from "./use-table-state";
 import { WaitingScreen } from "./waiting-screen";
 
 /**
  * テーブルのゲーム画面を表示する。
  */
 export function GameScreen({ tableId }: { tableId: string }) {
-  const { state, refresh, unstable } = useTableState(tableId);
+  const { state, refresh, unstable } = useTableState<TableStateView>(
+    `/api/trifecta/tables/${tableId}/state`,
+    "/trifecta",
+  );
   // 出題フォームで選んでいるカラーモード。開いたときは、ランダムに1つ選ばれている。
   // 画面の描画には使わず(読み込み前の表示は既定のモード)、サーバーとブラウザで値が違っても、表示は食い違わない
   const [draftTheme, setDraftTheme] = useState<ThemeId>(
@@ -44,7 +49,21 @@ export function GameScreen({ tableId }: { tableId: string }) {
 
   return (
     <Screen theme={theme}>
-      <Header state={state} refresh={refresh} />
+      <TableHeader
+        table={state.table}
+        members={state.members}
+        me={state.me}
+        // 回答中だけ、誰が回答済みかを出す(中身は、締め切るまで分からない)
+        progress={
+          state.table.phase === "ANSWERING" && round
+            ? { label: "回答", userIds: round.answeredUserIds }
+            : undefined
+        }
+        gameName="TRIFECTA"
+        joinPath={`/trifecta/join/${tableId}`}
+        changeAdmin={(userId) => changeAdminAction(tableId, userId)}
+        refresh={refresh}
+      />
       {unstable && (
         <p
           role="status"

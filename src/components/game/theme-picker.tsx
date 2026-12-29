@@ -3,7 +3,7 @@
  */
 "use client";
 
-import { THEMES, THEME_IDS, type ThemeId } from "@/features/trifecta/themes";
+import { THEMES, THEME_IDS, type ThemeId } from "@/features/game/themes";
 import { THEME_STYLES } from "./theme-styles";
 
 /**

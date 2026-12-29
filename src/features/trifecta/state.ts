@@ -6,14 +6,17 @@
  * 返す内容は、ここで「入れるもの」だけを組み立てる。画面で隠すのではなく、
  * そもそもレスポンスに入れないことで、ネタバレを防ぐ。メールアドレスは、材料にも含めない。
  */
+import {
+  buildStandings,
+  FALLBACK_NAME,
+  rankRows,
+  toMemberViews,
+  type MemberView,
+  type RawMember,
+  type StandingRow,
+} from "@/features/game/members";
 import { topPicks, type HitType } from "./scoring";
-import { toThemeId, type ThemeId } from "./themes";
-
-/** オンラインとみなす、最後に状態を取りに来てからの時間(ミリ秒)。 */
-export const ONLINE_WINDOW_MS = 30_000;
-
-/** 表示名が無い人(Googleの名前が無い場合)に使う名前。 */
-const FALLBACK_NAME = "名無し";
+import { toThemeId, type ThemeId } from "@/features/game/themes";
 
 /** テーブルの段階。 */
 export type Phase = "WAITING" | "ANSWERING" | "PRESENTING" | "REVEALED";
@@ -25,12 +28,7 @@ export type RoundStatus = "OPEN" | "CLOSED" | "CANCELED";
 export type RawState = {
   table: { id: string; name: string; adminUserId: string; phase: Phase };
   /** メンバー。メールアドレスは、読み込まない。 */
-  members: {
-    userId: string;
-    name: string | null;
-    joinedAt: Date;
-    lastSeenAt: Date;
-  }[];
+  members: RawMember[];
   /** 現在の回(`seq` が最大の回)。まだ無ければ null。 */
   round: {
     id: string;
@@ -54,13 +52,6 @@ export type RawState = {
   }[];
   /** 締め切り済みの全回の、ユーザーごとの合計点(現在の回を含む)。回答中は、渡さなくてよい。 */
   totals: Record<string, number>;
-};
-
-/** メンバーの、表示用の情報。 */
-export type MemberView = {
-  userId: string;
-  displayName: string;
-  online: boolean;
 };
 
 /**
@@ -112,14 +103,6 @@ export type RoundView = {
   presenters: PresenterView[] | null;
 };
 
-/** 出題待ちで見せる、現在の合計点。 */
-export type StandingRow = {
-  userId: string;
-  displayName: string;
-  total: number;
-  rank: number;
-};
-
 /** 閲覧者に返す状態。 */
 export type TableStateView = {
   table: { id: string; name: string; adminUserId: string; phase: Phase };
@@ -138,25 +121,6 @@ export type TableStateView = {
 };
 
 /**
- * 点数の降順に並べて、同点は同じ順位(1, 1, 3 のように)を付ける。
- * 同点のときの並びは、名前の順(毎回、同じ並びになるようにするため)。
- */
-function rankRows<T extends { displayName: string }>(
-  rows: T[],
-  score: (row: T) => number,
-): (T & { rank: number })[] {
-  const sorted = [...rows].sort(
-    (a, b) =>
-      score(b) - score(a) || a.displayName.localeCompare(b.displayName, "ja"),
-  );
-  return sorted.map((row, index) => {
-    // 直前の人と同点なら、同じ順位にする
-    const first = sorted.findIndex((other) => score(other) === score(row));
-    return { ...row, rank: first === index ? index + 1 : first + 1 };
-  });
-}
-
-/**
  * 材料と閲覧者から、返す状態を組み立てる。
  * `now` は、オンライン判定の基準(テストで、時刻を固定するため、引数にしている)。
  */
@@ -165,16 +129,9 @@ export function buildTableState(
   viewerId: string,
   now: Date,
 ): TableStateView {
-  const nameOf = new Map(
-    raw.members.map((m) => [m.userId, m.name?.trim() || FALLBACK_NAME]),
-  );
+  const members = toMemberViews(raw.members, now);
+  const nameOf = new Map(members.map((m) => [m.userId, m.displayName]));
   const displayName = (userId: string) => nameOf.get(userId) ?? FALLBACK_NAME;
-
-  const members: MemberView[] = raw.members.map((m) => ({
-    userId: m.userId,
-    displayName: displayName(m.userId),
-    online: now.getTime() - m.lastSeenAt.getTime() <= ONLINE_WINDOW_MS,
-  }));
 
   const { phase } = raw.table;
   const round =
@@ -184,16 +141,7 @@ export function buildTableState(
 
   // 合計点は、出題待ちでだけ返す(回答中は、他の人の状況がわかってしまうため、返さない)
   const standings =
-    phase === "WAITING"
-      ? rankRows(
-          raw.members.map((m) => ({
-            userId: m.userId,
-            displayName: displayName(m.userId),
-            total: raw.totals[m.userId] ?? 0,
-          })),
-          (row) => row.total,
-        )
-      : null;
+    phase === "WAITING" ? buildStandings(members, raw.totals) : null;
 
   return {
     table: { ...raw.table },

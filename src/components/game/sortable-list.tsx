@@ -7,7 +7,7 @@
  */
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 /** 行と行の間の余白(px)。見た目の `gap-2`(8px)と同じにしておく。 */
 const GAP = 8;
@@ -53,21 +53,32 @@ function rowTops(
 export function SortableList({
   order,
   labels,
-  topCount,
+  topCount = 0,
   dividerLabel,
   onChange,
+  onCommit,
+  readOnly = false,
+  renderItem,
 }: {
   order: number[];
   labels: string[];
-  /** 採点の対象になる上位の数。この数の下に、区切り線を入れる。 */
-  topCount: number;
-  dividerLabel: string;
+  /** 目立たせる上位の数(採点の対象など)。この数の下に、区切り線を入れる。省略すると、区切らない。 */
+  topCount?: number;
+  dividerLabel?: string;
   onChange: (order: number[]) => void;
+  /** 1回の操作(ドラッグ、またはキー)が終わったときに、最後の並びを知らせる。サーバーへの保存に使う。 */
+  onCommit?: (order: number[]) => void;
+  /** 見るだけにする(持ち手を出さない)。 */
+  readOnly?: boolean;
+  /** 行の中身。省略すると、`labels` の文字をそのまま出す。 */
+  renderItem?: (item: number) => ReactNode;
 }) {
   const listRef = useRef<HTMLOListElement>(null);
   const dividerRef = useRef<HTMLLIElement>(null);
   const rowRefs = useRef(new Map<number, HTMLLIElement>());
   const [drag, setDrag] = useState<Drag | null>(null);
+  // 操作中かの目印。続けて届くイベントでも、すぐ最新の値を読めるように、state とは別に持つ
+  const dragging = useRef(false);
 
   /** 持ち手をつかんだ。各行の大きさを測り、つかんだ位置を覚える。 */
   function startDrag(
@@ -77,6 +88,7 @@ export function SortableList({
     // 以降の動きを、指(マウス)が持ち手の外に出ても、この持ち手が受け取れるようにする
     event.currentTarget.setPointerCapture(event.pointerId);
     event.preventDefault();
+    dragging.current = true;
 
     const heights = new Map(
       order.map((id) => [id, rowRefs.current.get(id)?.offsetHeight ?? 56]),
@@ -133,6 +145,9 @@ export function SortableList({
 
   /** 指(マウス)を離した、または操作が中断された。 */
   function endDrag() {
+    // 離したときは、複数のイベントが続けて届くので、最初の1回だけを、操作の終わりとして扱う
+    if (dragging.current) onCommit?.(order);
+    dragging.current = false;
     setDrag(null);
   }
 
@@ -144,6 +159,7 @@ export function SortableList({
     const next = [...order];
     [next[from], next[to]] = [next[to], next[from]];
     onChange(next);
+    onCommit?.(next);
   }
 
   // 動かしている行が、いまの並びの自然な位置から、どれだけずれて表示されるか
@@ -161,7 +177,7 @@ export function SortableList({
       {labels.map((label, item) => {
         const index = order.indexOf(item);
         const isTop = index < topCount;
-        const dragging = drag?.item === item;
+        const isDragged = drag?.item === item;
         return (
           <li
             key={item}
@@ -172,7 +188,7 @@ export function SortableList({
             // 偶数にして、間に区切り線(奇数)を差し込めるようにする
             style={{
               order: index * 2,
-              transform: dragging
+              transform: isDragged
                 ? `translateY(${dragShift}px) scale(1.02)`
                 : undefined,
             }}
@@ -180,7 +196,7 @@ export function SortableList({
               isTop
                 ? "border-tf-accent bg-tf-accent/12 shadow-sm"
                 : "border-tf-line bg-tf-surface/70"
-            } ${dragging ? "relative z-10 shadow-2xl shadow-black/60" : ""}`}
+            } ${isDragged ? "relative z-10 shadow-2xl shadow-black/60" : ""}`}
           >
             <span
               className={`mt-2 flex size-7 shrink-0 items-center justify-center self-start rounded-full text-sm font-black ${
@@ -193,46 +209,50 @@ export function SortableList({
             </span>
             {/* 長い文章でも読めるように、折り返して全文を出す。選択肢に入れた改行も、そのまま表示する */}
             <span className="min-w-0 flex-1 whitespace-pre-wrap break-words py-2.5 text-sm leading-relaxed">
-              {label}
+              {renderItem ? renderItem(item) : label}
             </span>
             {/* 持ち手。行の右端いっぱいの高さにして、背の高い行でもつかみやすくする。
                 touch-none で、この部分に触れている間だけ、ページのスクロールを止める。
                 ↑↓キーでも動かせる(キーボードだけで操作する人のため) */}
-            <button
-              type="button"
-              aria-label={`${label}を並べ替える(いま${index + 1}位。ドラッグ、または上下キーで動かす)`}
-              onPointerDown={(event) => startDrag(event, item)}
-              onPointerMove={moveDrag}
-              onPointerUp={endDrag}
-              onPointerCancel={endDrag}
-              onLostPointerCapture={endDrag}
-              onKeyDown={(event) => {
-                if (event.key !== "ArrowUp" && event.key !== "ArrowDown")
-                  return;
-                // ページのスクロールを止めて、並べ替えだけをする
-                event.preventDefault();
-                step(item, event.key === "ArrowUp" ? -1 : 1);
-              }}
-              className={`w-10 shrink-0 touch-none self-stretch rounded-xl text-xl text-tf-muted hover:bg-tf-surface2 focus-visible:outline-2 focus-visible:outline-tf-accent ${
-                dragging ? "cursor-grabbing" : "cursor-grab"
-              }`}
-            >
-              ≡
-            </button>
+            {!readOnly && (
+              <button
+                type="button"
+                aria-label={`${label}を並べ替える(いま${index + 1}位。ドラッグ、または上下キーで動かす)`}
+                onPointerDown={(event) => startDrag(event, item)}
+                onPointerMove={moveDrag}
+                onPointerUp={endDrag}
+                onPointerCancel={endDrag}
+                onLostPointerCapture={endDrag}
+                onKeyDown={(event) => {
+                  if (event.key !== "ArrowUp" && event.key !== "ArrowDown")
+                    return;
+                  // ページのスクロールを止めて、並べ替えだけをする
+                  event.preventDefault();
+                  step(item, event.key === "ArrowUp" ? -1 : 1);
+                }}
+                className={`w-10 shrink-0 touch-none self-stretch rounded-xl text-xl text-tf-muted hover:bg-tf-surface2 focus-visible:outline-2 focus-visible:outline-tf-accent ${
+                  isDragged ? "cursor-grabbing" : "cursor-grab"
+                }`}
+              >
+                ≡
+              </button>
+            )}
           </li>
         );
       })}
       {/* 上位(採点の対象)と、それ以外の区切り。3位の行と4位の行の間に、order で差し込む */}
-      <li
-        ref={dividerRef}
-        aria-hidden
-        style={{ order: topCount * 2 - 1 }}
-        className="flex items-center gap-2 text-xs font-bold text-tf-ink"
-      >
-        <span className="h-px flex-1 bg-tf-accent/50" />
-        {dividerLabel}
-        <span className="h-px flex-1 bg-tf-accent/50" />
-      </li>
+      {topCount > 0 && (
+        <li
+          ref={dividerRef}
+          aria-hidden
+          style={{ order: topCount * 2 - 1 }}
+          className="flex items-center gap-2 text-xs font-bold text-tf-ink"
+        >
+          <span className="h-px flex-1 bg-tf-accent/50" />
+          {dividerLabel}
+          <span className="h-px flex-1 bg-tf-accent/50" />
+        </li>
+      )}
     </ol>
   );
 }

@@ -4,7 +4,7 @@
  * 画像は使わず、すべてCSSで描く。
  */
 import type { CSSProperties } from "react";
-import type { ThemeId } from "@/features/trifecta/themes";
+import type { ThemeId } from "@/features/game/themes";
 import { THEME_STYLES, type Shape, type ShapeKind } from "./theme-styles";
 
 /** 図形の色の名前を、CSS 変数にする。 */

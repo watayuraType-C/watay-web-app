@@ -1,12 +1,12 @@
 /**
- * ゲーム画面の上部。テーブル名、管理者、オンライン人数(回答中は回答済みの人数も)を1行で表示し、開くとメンバー一覧と管理者の変更ができる。
+ * ゲーム画面の上部。テーブル名、管理者、オンライン人数(入力中は、済んだ人数も)を1行で表示し、開くとメンバー一覧と管理者の変更ができる。
  * 管理者がオフラインでも、他のメンバーが自分に管理者を変更して、進められるようにする。
  */
 "use client";
 
 import { useState } from "react";
-import type { TableStateView } from "@/features/trifecta/state";
-import { changeAdminAction } from "../actions";
+import type { ActionResult } from "@/features/game/action-result";
+import type { MemberView } from "@/features/game/members";
 import { ErrorMessage } from "./ui";
 import { useAction } from "./use-action";
 
@@ -14,15 +14,21 @@ import { useAction } from "./use-action";
  * 参加リンクを、ほかの人に送るボタン。スマホでは共有メニュー(LINE などに送れる)を開き、
  * 使えない環境では、リンクをコピーして知らせる。
  */
-function InviteButton({ tableId }: { tableId: string }) {
+function InviteButton({
+  joinPath,
+  gameName,
+}: {
+  joinPath: string;
+  gameName: string;
+}) {
   const [notice, setNotice] = useState<string | null>(null);
 
   async function share() {
     // 公開URLは、いま開いているサイトの origin から作る(環境変数に頼らない)
-    const url = `${window.location.origin}/trifecta/join/${tableId}`;
+    const url = `${window.location.origin}${joinPath}`;
     try {
       if (navigator.share) {
-        await navigator.share({ title: "TRIFECTA に参加する", url });
+        await navigator.share({ title: `${gameName} に参加する`, url });
         return;
       }
       await navigator.clipboard.writeText(url);
@@ -65,32 +71,40 @@ function InviteButton({ tableId }: { tableId: string }) {
 /**
  * テーブル名・管理者・オンライン人数と、メンバー一覧(開閉できる)を表示する。
  */
-export function Header({
-  state,
+export function TableHeader({
+  table,
+  members,
+  me,
+  progress,
+  gameName,
+  joinPath,
+  changeAdmin,
   refresh,
 }: {
-  state: TableStateView;
+  table: { name: string; adminUserId: string };
+  members: MemberView[];
+  /** 閲覧者自身のユーザーID。 */
+  me: string;
+  /** 入力が済んだ人(例: 回答済みの人)。人数と、名前の横の印に使う。出さない段階では省略する。 */
+  progress?: { label: string; userIds: string[] };
+  gameName: string;
+  /** 参加リンクのパス。 */
+  joinPath: string;
+  /** 管理者を変更する Server Action を呼ぶ関数。 */
+  changeAdmin: (userId: string) => Promise<ActionResult>;
   refresh: () => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
   const { busy, error, run } = useAction(refresh);
 
-  const admin = state.members.find((m) => m.userId === state.table.adminUserId);
-  const onlineCount = state.members.filter((m) => m.online).length;
-
-  // 回答中だけ、回答済みの人数も出す(締め切り前は、誰が回答済みかだけが分かる)
-  const answeredIds =
-    state.table.phase === "ANSWERING"
-      ? state.round?.answeredUserIds
-      : undefined;
+  const admin = members.find((m) => m.userId === table.adminUserId);
+  const onlineCount = members.filter((m) => m.online).length;
 
   return (
     // 長文の問題で場所を使うので、1行にまとめて、画面には固定しない
     <header className="tf-glass mt-2 rounded-2xl px-3 py-2">
       <div className="flex items-center gap-2 text-sm">
-        <h1 className="min-w-0 flex-1 truncate font-black">
-          {state.table.name}
-        </h1>
+        <h1 className="min-w-0 flex-1 truncate font-black">{table.name}</h1>
         <p className="min-w-0 shrink-0 truncate text-xs text-tf-muted">
           管理者:{" "}
           <span className="font-bold text-tf-text">
@@ -100,7 +114,7 @@ export function Header({
             <span className="ml-1 text-red-600">(オフライン)</span>
           )}
         </p>
-        <InviteButton tableId={state.table.id} />
+        <InviteButton joinPath={joinPath} gameName={gameName} />
         <button
           type="button"
           onClick={() => setOpen((value) => !value)}
@@ -111,17 +125,18 @@ export function Header({
             aria-hidden
             className="mr-1 inline-block size-2 rounded-full bg-emerald-500"
           />
-          {onlineCount}/{state.members.length}人
-          {answeredIds && ` ・ 回答 ${answeredIds.length}`} {open ? "▲" : "▼"}
+          {onlineCount}/{members.length}人
+          {progress && ` ・ ${progress.label} ${progress.userIds.length}`}{" "}
+          {open ? "▲" : "▼"}
         </button>
       </div>
 
       {open && (
         <div className="mt-2 rounded-xl border border-tf-line bg-tf-surface2/50 p-2">
           <ul>
-            {state.members.map((member) => {
-              const isAdmin = member.userId === state.table.adminUserId;
-              const isMe = member.userId === state.me;
+            {members.map((member) => {
+              const isAdmin = member.userId === table.adminUserId;
+              const isMe = member.userId === me;
               return (
                 <li
                   key={member.userId}
@@ -132,7 +147,7 @@ export function Header({
                     className={`size-2.5 shrink-0 rounded-full ${member.online ? "bg-emerald-500" : "bg-tf-muted/40"}`}
                   />
                   <span className="min-w-0 flex-1 truncate">
-                    {answeredIds?.includes(member.userId) && (
+                    {progress?.userIds.includes(member.userId) && (
                       <span className="mr-1 font-bold text-tf-ink">✓</span>
                     )}
                     {member.displayName}
@@ -154,9 +169,7 @@ export function Header({
                           !window.confirm(`管理者を、${label}に変更しますか?`)
                         )
                           return;
-                        void run(() =>
-                          changeAdminAction(state.table.id, member.userId),
-                        );
+                        void run(() => changeAdmin(member.userId));
                       }}
                       className="min-h-11 rounded-lg border border-tf-line px-3 text-sm transition hover:bg-tf-surface2 disabled:opacity-40"
                     >
