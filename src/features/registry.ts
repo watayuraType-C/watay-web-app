@@ -50,8 +50,24 @@ export const TRIFECTA: SpecialFeature = {
   roles: ["user"],
 };
 
+/**
+ * RANKITO(配られた数字を、たとえで伝えて、小さい順に並べるゲーム)。
+ * 役割は `user` のみ。既定の役割は、デプロイ後に Admin 画面から設定する。
+ */
+export const RANKITO: SpecialFeature = {
+  key: "rankito",
+  name: "RANKITO",
+  path: "/rankito",
+  kind: "special",
+  roles: ["user"],
+};
+
 /** 全機能の一覧。トップページのリンクと、管理画面の列は、ここから作る。 */
-export const FEATURES: readonly Feature[] = [RAMEN_CONCIERGE, TRIFECTA];
+export const FEATURES: readonly Feature[] = [
+  RAMEN_CONCIERGE,
+  TRIFECTA,
+  RANKITO,
+];
 
 /** 役割の割り当てが必要な機能(特殊機能)だけの一覧。 */
 export const SPECIAL_FEATURES = FEATURES.filter(

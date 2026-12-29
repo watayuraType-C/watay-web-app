@@ -1,9 +1,10 @@
 /**
  * trifecta の入口(`/trifecta`)。テーブル名を入力して、テーブルを作る、または参加する。
  */
+import { JoinForm } from "@/components/game/join-form";
 import { requireTrifectaUser } from "@/features/trifecta/require-trifecta-user";
-import { JoinForm } from "./_components/join-form";
 import { Screen } from "./_components/ui";
+import { joinTable } from "./actions";
 
 /** 参加リンクから来て、参加できなかったときに表示する理由。`join` は、リンクの処理が付ける値。 */
 const JOIN_ERRORS: Record<string, string> = {
@@ -42,7 +43,7 @@ export default async function TrifectaEntryPage({
           ⚠ {joinError}
         </p>
       )}
-      <JoinForm />
+      <JoinForm basePath="/trifecta" join={joinTable} />
     </Screen>
   );
 }

@@ -12,11 +12,13 @@ import {
 import type { ThemeId } from "@/features/trifecta/themes";
 import { OPTION_COUNT } from "@/features/trifecta/scoring";
 import type { TableStateView } from "@/features/trifecta/state";
-import { startRoundAction } from "../actions";
-import { AiDraftPanel } from "./ai-draft-panel";
-import { ThemePicker } from "./theme-picker";
+import { draftRoundAction, startRoundAction } from "../actions";
+import { AiDraftPanel } from "@/components/game/ai-draft-panel";
+import { Standings } from "@/components/game/standings";
+import { ThemePicker } from "@/components/game/theme-picker";
 import { CARD, ErrorMessage, INPUT, PRIMARY_BUTTON, TEXTAREA } from "./ui";
-import { useAction } from "./use-action";
+import { useAction } from "@/components/game/use-action";
+import { THEME_OPTIONS } from "./theme-options";
 
 /**
  * 出題待ちの画面を表示する。
@@ -49,7 +51,7 @@ export function WaitingScreen({
           出題を待っています…
         </p>
       )}
-      <Standings state={state} />
+      <Standings rows={state.standings ?? []} me={state.me} />
     </div>
   );
 }
@@ -94,7 +96,8 @@ function StartForm({
       <h2 className="text-lg font-black">出題する</h2>
 
       <AiDraftPanel
-        tableId={state.table.id}
+        requestDraft={(request) => draftRoundAction(state.table.id, request)}
+        placeholder="例: 男5人の飲み会向け。黒歴史系で、選択肢は長めの文章で"
         hasContent={touched}
         onApply={(draft) => {
           setQuestion(draft.question);
@@ -161,7 +164,11 @@ function StartForm({
       <p className="text-xs font-bold text-tf-muted">
         カラーモード(選ぶと、全員の画面の色が変わります)
       </p>
-      <ThemePicker value={theme} onChange={onThemeChange} />
+      <ThemePicker
+        options={THEME_OPTIONS}
+        value={theme}
+        onChange={onThemeChange}
+      />
 
       {touched && !parsed.success && (
         <p className="text-sm text-tf-muted">
@@ -189,41 +196,5 @@ function CharCount({ length, max }: { length: number; max: number }) {
     <p className="text-right text-xs text-tf-muted">
       {length}/{max}
     </p>
-  );
-}
-
-/** これまでの合計点の順位。まだ点がなければ、参加者の一覧として表示する。 */
-function Standings({ state }: { state: TableStateView }) {
-  const rows = state.standings ?? [];
-  const hasScores = rows.some((row) => row.total > 0);
-  return (
-    <section>
-      <h2 className="mb-2 text-lg font-bold">
-        {hasScores ? "ここまでの順位" : "参加者"}
-      </h2>
-      <ol className={`${CARD} divide-y divide-tf-line/60 overflow-hidden`}>
-        {rows.map((row) => (
-          <li
-            key={row.userId}
-            className="flex min-h-12 items-center gap-3 px-4"
-          >
-            {hasScores && (
-              <span className="w-6 text-center font-black text-tf-ink">
-                {row.rank}
-              </span>
-            )}
-            <span className="min-w-0 flex-1 truncate">
-              {row.displayName}
-              {row.userId === state.me && (
-                <span className="ml-1 text-xs text-tf-muted">(自分)</span>
-              )}
-            </span>
-            {hasScores && (
-              <span className="font-bold tabular-nums">{row.total}点</span>
-            )}
-          </li>
-        ))}
-      </ol>
-    </section>
   );
 }

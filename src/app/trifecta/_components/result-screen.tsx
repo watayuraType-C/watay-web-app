@@ -8,7 +8,7 @@ import type { RoundView, TableStateView } from "@/features/trifecta/state";
 import { nextGameAction } from "../actions";
 import { HIT_LABEL, KIND_LABEL } from "./labels";
 import { ErrorMessage, PRIMARY_BUTTON } from "./ui";
-import { useAction } from "./use-action";
+import { useAction } from "@/components/game/use-action";
 
 /**
  * 結果の一覧を表示する。

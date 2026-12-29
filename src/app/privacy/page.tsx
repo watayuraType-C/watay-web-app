@@ -82,6 +82,22 @@ export default function PrivacyPage() {
       </section>
 
       <section className="mb-6">
+        <h2 className="mb-2 text-lg font-semibold">RANKITO のゲームの記録</h2>
+        <p>
+          RANKITO で入力した内容(テーブル名、お題、たとえ)と、配られた数字、
+          点数、表示名(Googleアカウントの名前)は、本サービスのデータベースに
+          保管し、同じテーブルに参加している人の画面に表示します。他の人の
+          数字は、ゲームの中で開いたあとに表示します。メールアドレスは、
+          他の参加者には表示しません。
+        </p>
+        <p className="mt-2">
+          記録は、テーブルごとに保管し続けます。画面から削除する機能は、
+          現時点ではありません。「AIで考える」と音声入力の扱いは、trifecta と
+          同じです。
+        </p>
+      </section>
+
+      <section className="mb-6">
         <h2 className="mb-2 text-lg font-semibold">外部サービスの利用</h2>
         <p>
           お店の検索には Google Maps Platform を利用し、入力された店名や地名を

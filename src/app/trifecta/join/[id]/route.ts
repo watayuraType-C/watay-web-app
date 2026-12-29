@@ -3,7 +3,7 @@
  * 画面の表示ではなく Route Handler(URLを開いたときにサーバー側で動く処理)にしているのは、
  * 「参加する」というデータの変更を、画面の描画の途中で行わないため。
  */
-import { NextResponse } from "next/server";
+import { redirectTo } from "@/features/game/redirect-to";
 import { joinTableById, TrifectaError } from "@/features/trifecta/repository";
 import { getTrifectaAccess } from "@/features/trifecta/require-trifecta-user";
 import { idSchema } from "@/features/trifecta/schema";
@@ -38,14 +38,4 @@ export async function GET(
     }
     throw error;
   }
-}
-
-/**
- * 同じサイト内の `path` へ、リダイレクトする。
- * 本番はプロキシ(中継サーバー)の内側で動くため、`request.url` が公開URLと違うことがある。
- * リダイレクト先を間違えないように、公開URLを設定する `AUTH_URL` を優先する(`proxy.ts` と同じ理由)。
- */
-function redirectTo(request: Request, path: string) {
-  const base = process.env.AUTH_URL ?? request.url;
-  return NextResponse.redirect(new URL(path, base));
 }

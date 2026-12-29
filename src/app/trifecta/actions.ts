@@ -6,8 +6,12 @@
  */
 "use server";
 
-import { z, type ZodType } from "zod";
-import { consumeRateLimit } from "@/lib/rate-limit";
+import { z } from "zod";
+import { validate, type ActionResult } from "@/features/game/action-result";
+import {
+  consumeDraftLimit,
+  DRAFT_LIMIT_MESSAGE,
+} from "@/features/game/draft-limit";
 import {
   DraftError,
   generateDraft,
@@ -34,23 +38,6 @@ import {
   startRoundSchema,
   tableNameSchema,
 } from "@/features/trifecta/schema";
-
-/** 操作の結果。失敗のときは、画面に表示するメッセージを持つ。 */
-export type ActionResult<T = undefined> =
-  { ok: true; data: T } | { ok: false; error: string };
-
-/** 入力を検査する。不正なら、最初の問題を、画面に表示できるメッセージにして返す。 */
-function validate<T>(
-  schema: ZodType<T>,
-  value: unknown,
-): { ok: true; value: T } | { ok: false; error: string } {
-  const parsed = schema.safeParse(value);
-  if (parsed.success) return { ok: true, value: parsed.data };
-  return {
-    ok: false,
-    error: parsed.error.issues[0]?.message ?? "入力が正しくありません",
-  };
-}
 
 /**
  * ログインと権限を確認してから、操作を実行する。
@@ -104,10 +91,6 @@ export async function startRoundAction(
   });
 }
 
-/** AIに頼める回数。1人あたり、この時間のあいだに、この回数まで(費用の使いすぎを防ぐ)。 */
-const DRAFT_LIMIT = 5;
-const DRAFT_WINDOW_MS = 60_000;
-
 /**
  * AIに、質問と選択肢7つの下書きを考えてもらう(管理者だけ)。
  * 何も保存しない。返した下書きを画面のフォームに入れるのは、画面の側。
@@ -130,11 +113,8 @@ export async function draftRoundAction(
   return run(async (userId) => {
     // 管理者であることと、出題待ちであることを確かめてから、費用のかかる呼び出しをする
     await assertCanDraft(userId, id.value);
-    if (!consumeRateLimit(`draft:${userId}`, DRAFT_LIMIT, DRAFT_WINDOW_MS)) {
-      throw new TrifectaError(
-        "INVALID_STATE",
-        "短い時間に、何度も頼めません。少し待ってから、もう一度お試しください",
-      );
+    if (!consumeDraftLimit(userId)) {
+      throw new TrifectaError("INVALID_STATE", DRAFT_LIMIT_MESSAGE);
     }
     try {
       return await generateDraft(text.value);

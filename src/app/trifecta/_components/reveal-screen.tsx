@@ -7,7 +7,8 @@
 
 import { useEffect, useState } from "react";
 import type { RoundView, TableStateView } from "@/features/trifecta/state";
-import { Confetti } from "./confetti";
+import { Confetti } from "@/components/game/confetti";
+import { prefersReducedMotion } from "@/components/game/motion";
 import { CountUp } from "./count-up";
 import { HIT_LABEL, KIND_LABEL } from "./labels";
 import {
@@ -15,7 +16,6 @@ import {
   FINAL_STEP,
   hasSeenReveal,
   markRevealSeen,
-  prefersReducedMotion,
   STEP_TIMES_MS,
 } from "./reveal-effects";
 import { CARD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./ui";

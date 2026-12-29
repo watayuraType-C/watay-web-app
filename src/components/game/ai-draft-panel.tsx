@@ -1,28 +1,29 @@
 /**
- * 出題フォームの「✨ AIで考える」。作りたい問題の希望を送ると、質問と選択肢7つの下書きを、フォームに入れる。
+ * 出題フォームの「✨ AIで考える」。作りたい問題の希望を送ると、出題の下書きを、フォームに入れる。
  * 希望は、文章か、音声入力で書ける。下書きは、あとから自由に直せる。
  */
 "use client";
 
 import { useState } from "react";
-import { MAX_REQUEST_LENGTH } from "@/features/trifecta/schema";
-import { draftRoundAction } from "../actions";
+import type { ActionResult } from "@/features/game/action-result";
+import { MAX_REQUEST_LENGTH } from "@/features/game/schema";
 import { ErrorMessage, PRIMARY_BUTTON, SECONDARY_BUTTON, TEXTAREA } from "./ui";
 import { useSpeechInput } from "./use-speech-input";
-
-/** AIが作った下書き。 */
-type Draft = { question: string; options: string[] };
 
 /**
  * AIで考えるボタンと、希望の入力欄を表示する。
  * `hasContent` は、フォームにすでに入力があるか。あるときは、上書きする前に確認する。
  */
-export function AiDraftPanel({
-  tableId,
+export function AiDraftPanel<Draft>({
+  requestDraft,
+  placeholder,
   hasContent,
   onApply,
 }: {
-  tableId: string;
+  /** 希望を送って、下書きを受け取る関数(ゲームごとの Server Action を呼ぶ)。 */
+  requestDraft: (request: string) => Promise<ActionResult<Draft>>;
+  /** 希望の入力欄に出す例。 */
+  placeholder: string;
   hasContent: boolean;
   onApply: (draft: Draft) => void;
 }) {
@@ -50,7 +51,7 @@ export function AiDraftPanel({
     setError(null);
     setDone(false);
     try {
-      const result = await draftRoundAction(tableId, request);
+      const result = await requestDraft(request);
       if (!result.ok) {
         setError(result.error);
         return;
@@ -100,7 +101,7 @@ export function AiDraftPanel({
         onChange={(event) => setRequest(event.target.value)}
         rows={3}
         maxLength={MAX_REQUEST_LENGTH}
-        placeholder="例: 男5人の飲み会向け。黒歴史系で、選択肢は長めの文章で"
+        placeholder={placeholder}
         className={TEXTAREA}
       />
       {speech.listening && (
