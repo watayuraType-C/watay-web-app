@@ -98,6 +98,16 @@ export default function PrivacyPage() {
       </section>
 
       <section className="mb-6">
+        <h2 className="mb-2 text-lg font-semibold">お年玉企画2027 の記録</h2>
+        <p>
+          お年玉企画2027 では、どの挑戦をいつクリアしたかを、本サービスの
+          データベースに保管します。個人を識別する情報は、この記録に含みません。
+          動画は YouTube の埋め込みで表示するため、再生すると Google に情報が
+          送られることがあります。
+        </p>
+      </section>
+
+      <section className="mb-6">
         <h2 className="mb-2 text-lg font-semibold">外部サービスの利用</h2>
         <p>
           お店の検索には Google Maps Platform を利用し、入力された店名や地名を
@@ -142,7 +152,7 @@ export default function PrivacyPage() {
         <p>watanabe.yura.sy@gmail.com</p>
       </section>
 
-      <p className="text-sm text-gray-500">制定日: 2026年11月22日 / 改定日: 2026年12月19日</p>
+      <p className="text-sm text-gray-500">制定日: 2026年11月22日 / 改定日: 2026年12月31日</p>
     </main>
   );
 }
