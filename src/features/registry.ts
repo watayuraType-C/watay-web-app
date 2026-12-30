@@ -62,11 +62,25 @@ export const RANKITO: SpecialFeature = {
   roles: ["user"],
 };
 
+/**
+ * お年玉企画2027(挑戦を順にクリアして、お年玉を手に入れる)。
+ * `user1`〜`user3` は参加者の席で、席ごとにヒントや操作が変わる。`admin` は主催者。
+ * Admin には役割の一覧の最後が与えられるので、`admin` は最後に並べる。
+ */
+export const OTOSHIDAMA2027: SpecialFeature = {
+  key: "otoshidama2027",
+  name: "お年玉企画2027",
+  path: "/otoshidama2027",
+  kind: "special",
+  roles: ["user1", "user2", "user3", "admin"],
+};
+
 /** 全機能の一覧。トップページのリンクと、管理画面の列は、ここから作る。 */
 export const FEATURES: readonly Feature[] = [
   RAMEN_CONCIERGE,
   TRIFECTA,
   RANKITO,
+  OTOSHIDAMA2027,
 ];
 
 /** 役割の割り当てが必要な機能(特殊機能)だけの一覧。 */

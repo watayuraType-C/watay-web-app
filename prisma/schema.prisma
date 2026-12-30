@@ -316,3 +316,12 @@ model RankitoCard {
   @@index([userId])
   @@map("rankito_cards")
 }
+
+/// お年玉企画2027 のクリア記録。行がある挑戦が、クリア済み(docs/otoshidama2027/overview.md)
+model Otoshidama2027Clear {
+  // 挑戦の番号(1〜5)。全員で1つの進み具合を共有するので、ユーザーは持たない
+  challengeNo Int      @id @map("challenge_no")
+  clearedAt   DateTime @default(now()) @map("cleared_at")
+
+  @@map("otoshidama2027_clears")
+}
