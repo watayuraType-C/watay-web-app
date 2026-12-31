@@ -8,6 +8,11 @@ import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { z } from "zod";
 import {
+  CHALLENGE1_HINTS,
+  CHALLENGE1_NO,
+  isCorrectAnswer1,
+} from "@/features/otoshidama2027/challenge1";
+import {
   allHints,
   CHALLENGE3_NO,
   findHint,
@@ -48,7 +53,11 @@ export async function clearChallenge(value: number): Promise<void> {
   await requireOtoshidamaRole();
   const no = challengeNoSchema.parse(value);
   // 中身がある挑戦は、直接呼んで答えずにクリアできないように、断る
-  if (no === CHALLENGE3_NO || no === CHALLENGE4_NO) {
+  if (
+    no === CHALLENGE1_NO ||
+    no === CHALLENGE3_NO ||
+    no === CHALLENGE4_NO
+  ) {
     throw new Error("この挑戦は、ボタンだけではクリアできません");
   }
   // 開いていない挑戦(リセット直後の古い画面など)は、記録せずに map へ戻す
@@ -62,6 +71,26 @@ export async function clearChallenge(value: number): Promise<void> {
 
 /** 画面から送られた文字(回答や暗証番号)の検査。長すぎる入力は扱わない。 */
 const inputSchema = z.string().max(50);
+
+/** 挑戦1の回答が正しければ、クリアを記録して map へ進む。 */
+export async function answerChallenge1(
+  _previous: { wrong: boolean },
+  formData: FormData,
+): Promise<{ wrong: boolean }> {
+  await requireOtoshidamaRole();
+  const answer = inputSchema.safeParse(formData.get("answer"));
+  if (!answer.success || !isCorrectAnswer1(answer.data)) {
+    return { wrong: true };
+  }
+  await recordClear(CHALLENGE1_NO);
+  redirect("/otoshidama2027/map");
+}
+
+/** 挑戦1のヒントを返す。主催者だけが実行できる。 */
+export async function getChallenge1Hints(): Promise<readonly string[]> {
+  await requireHost();
+  return CHALLENGE1_HINTS;
+}
 
 /** 挑戦3の回答が正しければ、クリアを記録して map へ進む。 */
 export async function answerChallenge3(

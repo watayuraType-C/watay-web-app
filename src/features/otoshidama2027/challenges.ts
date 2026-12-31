@@ -12,7 +12,7 @@ export type Challenge = {
 
 /** 挑戦の一覧。番号の順に並べる。 */
 export const CHALLENGES: readonly Challenge[] = [
-  { no: 1, title: "偽メールを見抜く" },
+  { no: 1, title: "不思議な数式" },
   { no: 2, title: "2026年クイズ" },
   { no: 3, title: "2026年の流行語" },
   { no: 4, title: "ジャストタイムストップ" },
