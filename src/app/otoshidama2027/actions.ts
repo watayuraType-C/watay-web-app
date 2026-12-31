@@ -20,6 +20,25 @@ import {
   HOST_ROLE,
   requireOtoshidamaRole,
 } from "@/features/otoshidama2027/require-user";
+import {
+  CHALLENGE4_NO,
+  DIFFICULTIES,
+  type Difficulty,
+  isRoundCleared,
+  isSeat,
+  roundToCentiseconds,
+  type Seat,
+  SEATS,
+} from "@/features/otoshidama2027/timer";
+import {
+  deleteRound,
+  forceSeat,
+  getRound,
+  setDifficulty,
+  startNewRound,
+  startSeat,
+  stopSeat,
+} from "@/features/otoshidama2027/timer-repository";
 
 /** 画面から送られた挑戦の番号の検査。 */
 const challengeNoSchema = z.number().int().min(1).max(CHALLENGES.length);
@@ -29,8 +48,8 @@ export async function clearChallenge(value: number): Promise<void> {
   await requireOtoshidamaRole();
   const no = challengeNoSchema.parse(value);
   // 中身がある挑戦は、直接呼んで答えずにクリアできないように、断る
-  if (no === CHALLENGE3_NO) {
-    throw new Error("この挑戦は、回答してクリアしてください");
+  if (no === CHALLENGE3_NO || no === CHALLENGE4_NO) {
+    throw new Error("この挑戦は、ボタンだけではクリアできません");
   }
   // 開いていない挑戦(リセット直後の古い画面など)は、記録せずに map へ戻す
   const recorded = await recordClear(no);
@@ -85,6 +104,74 @@ export async function resetProgress(): Promise<void> {
     throw new Error("進捗をリセットする権限がありません");
   }
   await resetClears();
+  await deleteRound();
   // 押した本人の map を、すぐ最初の状態にする(他の端末は、定期的な取り直しで反映される)
+  refresh();
+}
+
+/** 回のIDの検査。 */
+const roundIdSchema = z.uuid();
+
+/** 挑戦4の、参加者の席を返す。席のない役割(主催者)は断る。 */
+async function requireSeat(): Promise<Seat> {
+  const role = await requireOtoshidamaRole();
+  if (!isSeat(role)) throw new Error("参加者の席がありません");
+  return role;
+}
+
+/** 主催者でなければ断る。 */
+async function requireHost(): Promise<void> {
+  if ((await requireOtoshidamaRole()) !== HOST_ROLE) {
+    throw new Error("主催者だけが操作できます");
+  }
+}
+
+/** 3人全員が成功していたら、挑戦4をクリアとして記録する。 */
+async function recordIfRoundCleared(): Promise<void> {
+  if (isRoundCleared(await getRound())) await recordClear(CHALLENGE4_NO);
+}
+
+/** 自分の時計のスタートを記録する。すでに挑戦していたら false。 */
+export async function startTimer(roundId: string): Promise<boolean> {
+  const seat = await requireSeat();
+  const started = await startSeat(seat, roundIdSchema.parse(roundId));
+  refresh();
+  return started;
+}
+
+/**
+ * 自分の時計を止めた時間(ミリ秒)を記録する。
+ * 時間は、通信の遅れの影響を受けないように、端末で測った値を使う。
+ */
+export async function stopTimer(roundId: string, ms: number): Promise<void> {
+  const seat = await requireSeat();
+  const stoppedMs = roundToCentiseconds(
+    z.number().min(0).max(3_600_000).parse(ms),
+  );
+  await stopSeat(seat, roundIdSchema.parse(roundId), stoppedMs);
+  await recordIfRoundCleared();
+  refresh();
+}
+
+/** 3人全員の再挑戦を始める。主催者だけ。 */
+export async function retryTimer(): Promise<void> {
+  await requireHost();
+  await startNewRound();
+  refresh();
+}
+
+/** 1人を成功にする。主催者だけ。 */
+export async function forceTimerSuccess(seat: Seat): Promise<void> {
+  await requireHost();
+  await forceSeat(z.enum(SEATS).parse(seat));
+  await recordIfRoundCleared();
+  refresh();
+}
+
+/** 次の回からの難易度を変える。主催者だけ。 */
+export async function changeDifficulty(value: Difficulty): Promise<void> {
+  await requireHost();
+  const keys = Object.keys(DIFFICULTIES) as [Difficulty, ...Difficulty[]];
+  await setDifficulty(z.enum(keys).parse(value));
   refresh();
 }
