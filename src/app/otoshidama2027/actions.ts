@@ -15,14 +15,18 @@ import {
   resetBear,
   startBearRound,
 } from "@/features/otoshidama2027/bear-repository";
-import { CHALLENGE5_NO, distanceOf, ROLES } from "@/features/otoshidama2027/chase";
 import {
-  captureBear,
+  CHALLENGE5_NO,
+  isRunCleared,
+  type Level,
+  LEVELS,
+} from "@/features/otoshidama2027/chase";
+import {
+  endRunner,
+  forceRunner,
   getChaseState,
   resetChase,
-  setScore,
   startChase,
-  throwNet,
 } from "@/features/otoshidama2027/chase-repository";
 import {
   CHALLENGE1_HINTS,
@@ -239,56 +243,44 @@ export async function endBearHold(
 export async function restartBear(): Promise<void> {
   await requireHost();
   await resetBear();
-  await resetChase();
 }
 
 /** 挑戦5の回のIDの検査。 */
 const runIdSchema = z.uuid();
 
-/** 挑戦5の追跡を始める(やり直す)。主催者だけ。 */
-export async function startChaseAction(): Promise<void> {
+/** 挑戦5の新しい回を始める(全員やり直し)。主催者だけ。 */
+export async function startChaseAction(level: Level): Promise<void> {
   await requireHost();
-  await startChase();
+  const keys = Object.keys(LEVELS) as [Level, ...Level[]];
+  await startChase(z.enum(keys).parse(level));
 }
 
-/** 挑戦5の、自分の役目の成功の数を記録する。 */
-export async function updateChaseScore(
-  runId: string,
-  score: number,
-): Promise<void> {
-  const seat = await requireSeat();
-  await setScore(
-    seat,
-    runIdSchema.parse(runId),
-    z.number().int().min(0).max(1000).parse(score),
-  );
-}
-
-/** 挑戦5で網を投げる。3人そろえば、クリアにする。 */
-export async function throwChaseNet(
-  runId: string,
-  pressedAt: number,
-): Promise<void> {
-  const seat = await requireSeat();
-  const captured = await throwNet(
-    seat,
-    runIdSchema.parse(runId),
-    Math.round(z.number().min(0).max(8e12).parse(pressedAt)),
-  );
-  if (captured) await recordClear(CHALLENGE5_NO);
-}
-
-/** 挑戦5で詰まったときの手助け。追いつく前は距離を0にし、追いついた後は捕まえる。主催者だけ。 */
-export async function forceChase(): Promise<void> {
-  await requireHost();
-  const state = await getChaseState();
-  if (!state.run) return;
-  if (distanceOf(state) > 0) {
-    for (const seat of SEATS) {
-      await setScore(seat, state.run.runId, ROLES[seat].goal);
-    }
-    return;
+/** 3人全員が成功していたら、挑戦5をクリアとして記録する。 */
+async function recordIfRunCleared(): Promise<void> {
+  if (isRunCleared((await getChaseState()).runners)) {
+    await recordClear(CHALLENGE5_NO);
   }
-  await captureBear();
-  await recordClear(CHALLENGE5_NO);
+}
+
+/** 挑戦5の、自分の結果(アウトかゴール)を記録する。 */
+export async function reportChaseResult(
+  runId: string,
+  endedMs: number,
+  finished: boolean,
+): Promise<void> {
+  const seat = await requireSeat();
+  await endRunner(
+    seat,
+    runIdSchema.parse(runId),
+    z.number().int().min(0).max(120_000).parse(endedMs),
+    z.boolean().parse(finished),
+  );
+  await recordIfRunCleared();
+}
+
+/** 挑戦5の1人をクリア扱いにする。主催者だけ。 */
+export async function forceChaseSuccess(seat: Seat): Promise<void> {
+  await requireHost();
+  await forceRunner(z.enum(SEATS).parse(seat));
+  await recordIfRunCleared();
 }

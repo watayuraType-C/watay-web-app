@@ -4,12 +4,13 @@
  */
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/prisma";
+import { isRunCleared } from "./chase";
 import {
+  endRunner,
+  forceRunner,
   getChaseState,
   resetChase,
-  setScore,
   startChase,
-  throwNet,
 } from "./chase-repository";
 
 beforeEach(resetChase);
@@ -19,29 +20,27 @@ afterAll(async () => {
 });
 
 describe("追跡", () => {
-  it("追いついてから、3人の網がそろうと捕まえる", async () => {
-    await startChase();
+  it("最初の記録だけを残し、クリア扱いを含めて全員成功でクリア", async () => {
+    await startChase("normal");
     const { runId } = (await getChaseState()).run!;
-    // 追いつく前の網は、数えない
-    expect(await throwNet("user1", runId, 1000)).toBe(false);
-    expect((await getChaseState()).seats[0].netAt).toBeNull();
+    await endRunner("user1", runId, 25_000, true);
+    await endRunner("user2", runId, 25_000, true);
+    await endRunner("user3", runId, 5000, false);
+    // アウトのあとで、ゴールに書き換えることはできない
+    await endRunner("user3", runId, 25_000, true);
+    expect(isRunCleared((await getChaseState()).runners)).toBe(false);
 
-    await setScore("user1", runId, 999);
-    await setScore("user2", runId, 15);
-    await setScore("user3", runId, 15);
-    expect((await getChaseState()).seats[0].score).toBe(200);
-
-    expect(await throwNet("user1", runId, 1000)).toBe(false);
-    expect(await throwNet("user2", runId, 1200)).toBe(false);
-    expect(await throwNet("user3", runId, 1400)).toBe(true);
-    expect((await getChaseState()).run?.captured).toBe(true);
+    await forceRunner("user3");
+    expect(isRunCleared((await getChaseState()).runners)).toBe(true);
   });
 
   it("やり直すと、前の回の記録は受け付けない", async () => {
-    await startChase();
+    await startChase("normal");
     const { runId } = (await getChaseState()).run!;
-    await startChase();
-    await setScore("user1", runId, 50);
-    expect((await getChaseState()).seats[0].score).toBe(0);
+    await startChase("hard");
+    await endRunner("user1", runId, 100, false);
+    const state = await getChaseState();
+    expect(state.run?.level).toBe("hard");
+    expect(state.runners[0].endedMs).toBeNull();
   });
 });
