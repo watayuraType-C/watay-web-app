@@ -15,7 +15,7 @@ export const CHALLENGES: readonly Challenge[] = [
   { no: 1, title: "偽メールを見抜く" },
   { no: 2, title: "2026年クイズ" },
   { no: 3, title: "2026年の流行語" },
-  { no: 4, title: "新しい合言葉" },
+  { no: 4, title: "ジャストタイムストップ" },
   { no: 5, title: "クマと対決" },
 ];
 

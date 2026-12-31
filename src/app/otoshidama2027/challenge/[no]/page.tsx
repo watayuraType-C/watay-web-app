@@ -14,9 +14,20 @@ import {
   HOST_ROLE,
   requireOtoshidamaRole,
 } from "@/features/otoshidama2027/require-user";
+import {
+  CHALLENGE4_NO,
+  isRoundCleared,
+  isSeat,
+} from "@/features/otoshidama2027/timer";
+import {
+  getDifficulty,
+  getRound,
+} from "@/features/otoshidama2027/timer-repository";
 import { clearChallenge } from "../../actions";
 import { AutoRefresh } from "../../_components/auto-refresh";
 import { Challenge3 } from "../../_components/challenge3";
+import { TimerHost } from "../../_components/timer-host";
+import { TimerPlayer } from "../../_components/timer-player";
 import { PRIMARY_BUTTON, Screen } from "../../_components/screen";
 
 /** 挑戦を表示する。まだ開いていない挑戦は、URLを直接開いても map へ戻す。 */
@@ -33,6 +44,12 @@ export default async function ChallengePage({
     redirect("/otoshidama2027/map");
   }
 
+  // 挑戦4を開いたときだけ、今の回を読む(回がまだなければ、ここで作られる)
+  const seats = challenge.no === CHALLENGE4_NO ? await getRound() : null;
+  const mySeat = isSeat(role)
+    ? seats?.find((state) => state.seat === role)
+    : undefined;
+
   return (
     <Screen>
       <AutoRefresh />
@@ -45,6 +62,20 @@ export default async function ChallengePage({
       )}
       {challenge.no === CHALLENGE3_NO ? (
         <Challenge3 isHost={role === HOST_ROLE} />
+      ) : seats ? (
+        <>
+          {isRoundCleared(seats) && (
+            <p role="status" className="text-3xl font-black text-amber-300">
+              3人全員成功!
+            </p>
+          )}
+          {mySeat ? (
+            // 再挑戦で回が変わったら、画面の中の状態を作り直す
+            <TimerPlayer key={mySeat.roundId} state={mySeat} />
+          ) : (
+            <TimerHost seats={seats} nextDifficulty={await getDifficulty()} />
+          )}
+        </>
       ) : (
         <>
           <p className="text-sm">(挑戦の中身は準備中です)</p>

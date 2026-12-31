@@ -325,3 +325,31 @@ model Otoshidama2027Clear {
 
   @@map("otoshidama2027_clears")
 }
+
+/// お年玉企画2027 の挑戦4(ジャストタイムストップ)の、今の回の席ごとの状態(docs/otoshidama2027/challenge4.md)
+model Otoshidama2027TimerSeat {
+  // 席(user1〜user3)。今の回の分だけを持つので、席ごとに1行
+  seat        String    @id
+  // 回を区別するID。再挑戦の前の画面から送られた記録を、受け付けないために使う
+  roundId     String    @map("round_id")
+  // 狙いの秒数
+  targetSec   Int       @map("target_sec")
+  // 許す誤差(ミリ秒)。難易度の変更が次の回から効くように、回ごとに持つ
+  toleranceMs Int       @map("tolerance_ms")
+  startedAt   DateTime? @map("started_at")
+  // 止めた時間(ミリ秒)。0 は、途中で画面を開き直した(失敗)
+  stoppedMs   Int?      @map("stopped_ms")
+  // 主催者が「成功にする」を押した
+  forced      Boolean   @default(false)
+
+  @@map("otoshidama2027_timer_seats")
+}
+
+/// お年玉企画2027 の挑戦4の設定。行は1つだけ
+model Otoshidama2027TimerSetting {
+  id         Int    @id @default(1)
+  // 次の回から使う難易度
+  difficulty String
+
+  @@map("otoshidama2027_timer_settings")
+}
