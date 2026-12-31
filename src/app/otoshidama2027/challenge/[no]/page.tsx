@@ -1,24 +1,29 @@
 /**
  * 挑戦の画面(`/otoshidama2027/challenge/1`〜`5`)。
- * 挑戦の中身はこれから決めるので、今は「クリア」ボタンだけを置く。
+ * 中身が決まっていない挑戦は、「クリア」ボタンだけを置く。
  */
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { CHALLENGE3_NO } from "@/features/otoshidama2027/challenge3";
 import {
   challengeStatus,
   findChallenge,
 } from "@/features/otoshidama2027/challenges";
 import { getClearedSet } from "@/features/otoshidama2027/repository";
-import { requireOtoshidamaRole } from "@/features/otoshidama2027/require-user";
+import {
+  HOST_ROLE,
+  requireOtoshidamaRole,
+} from "@/features/otoshidama2027/require-user";
 import { clearChallenge } from "../../actions";
 import { AutoRefresh } from "../../_components/auto-refresh";
+import { Challenge3 } from "../../_components/challenge3";
 import { PRIMARY_BUTTON, Screen } from "../../_components/screen";
 
 /** 挑戦を表示する。まだ開いていない挑戦は、URLを直接開いても map へ戻す。 */
 export default async function ChallengePage({
   params,
 }: PageProps<"/otoshidama2027/challenge/[no]">) {
-  await requireOtoshidamaRole();
+  const role = await requireOtoshidamaRole();
   const challenge = findChallenge(Number((await params).no));
   if (!challenge) {
     notFound();
@@ -38,15 +43,21 @@ export default async function ChallengePage({
       {status === "cleared" && (
         <p role="status">この挑戦はクリア済みです。もう一度挑戦できます。</p>
       )}
-      <p className="text-sm">(挑戦の中身は準備中です)</p>
-      <form
-        action={clearChallenge.bind(null, challenge.no)}
-        className="flex w-full justify-center"
-      >
-        <button type="submit" className={PRIMARY_BUTTON}>
-          クリア
-        </button>
-      </form>
+      {challenge.no === CHALLENGE3_NO ? (
+        <Challenge3 isHost={role === HOST_ROLE} />
+      ) : (
+        <>
+          <p className="text-sm">(挑戦の中身は準備中です)</p>
+          <form
+            action={clearChallenge.bind(null, challenge.no)}
+            className="flex w-full justify-center"
+          >
+            <button type="submit" className={PRIMARY_BUTTON}>
+              クリア
+            </button>
+          </form>
+        </>
+      )}
       <Link href="/otoshidama2027/map" className="underline">
         map へ戻る
       </Link>
