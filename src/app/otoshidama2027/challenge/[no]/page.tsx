@@ -4,6 +4,7 @@
  */
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { CHALLENGE1_NO } from "@/features/otoshidama2027/challenge1";
 import { CHALLENGE3_NO } from "@/features/otoshidama2027/challenge3";
 import {
   challengeStatus,
@@ -25,6 +26,7 @@ import {
 } from "@/features/otoshidama2027/timer-repository";
 import { clearChallenge } from "../../actions";
 import { AutoRefresh } from "../../_components/auto-refresh";
+import { Challenge1 } from "../../_components/challenge1";
 import { Challenge3 } from "../../_components/challenge3";
 import { TimerHost } from "../../_components/timer-host";
 import { TimerPlayer } from "../../_components/timer-player";
@@ -60,7 +62,9 @@ export default async function ChallengePage({
       {status === "cleared" && (
         <p role="status">この挑戦はクリア済みです。もう一度挑戦できます。</p>
       )}
-      {challenge.no === CHALLENGE3_NO ? (
+      {challenge.no === CHALLENGE1_NO ? (
+        <Challenge1 isHost={role === HOST_ROLE} />
+      ) : challenge.no === CHALLENGE3_NO ? (
         <Challenge3 isHost={role === HOST_ROLE} />
       ) : seats ? (
         <>
