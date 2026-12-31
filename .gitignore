@@ -45,3 +45,6 @@ next-env.d.ts
 
 # 画像の元データ(大きいので、変換後の WebP だけを Git に入れる)
 /public/ramen-concierge/*.png
+
+# お年玉企画の動画の元データ(大きく、GitHub の上限を超える。再生は YouTube から)
+/public/otoshidama2027/*.mp4
