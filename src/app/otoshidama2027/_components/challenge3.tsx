@@ -1,13 +1,13 @@
 /**
- * 挑戦3(2026年の流行語)の画面の中身。ランキングの画像、ヒント、回答欄を表示する。
+ * 挑戦3(2026年の流行語)の画面の中身。ランキング、ヒント、回答欄を表示する。
  * 答えと暗証番号はブラウザに送らないように、判定はすべて Server Action で行う。
  */
 "use client";
 
-import Image from "next/image";
 import { useActionState, useState, useTransition } from "react";
 import type { Hint } from "@/features/otoshidama2027/challenge3";
 import { answerChallenge3, getAllHints, openHint } from "../actions";
+import { RankingBoard } from "./ranking-board";
 import { PRIMARY_BUTTON } from "./screen";
 
 /** 入力欄の見た目。小さい文字だと、iPhone が入力時に画面を拡大するので、大きめにする。 */
@@ -85,7 +85,7 @@ function HostHints() {
   );
 }
 
-/** ランキングの画像と、ヒント(役割で出し分ける)、回答欄を表示する。 */
+/** ランキングと、ヒント(役割で出し分ける)、回答欄を表示する。 */
 export function Challenge3({ isHost }: { isHost: boolean }) {
   const [answer, setAnswer] = useState("");
   const [state, action, pending] = useActionState(answerChallenge3, {
@@ -94,16 +94,7 @@ export function Challenge3({ isHost }: { isHost: boolean }) {
 
   return (
     <div className="flex w-full max-w-3xl flex-col items-center gap-6">
-      <Image
-        src="/otoshidama2027/challenge3.webp"
-        alt="中高生が選ぶ2026年の流行語。1位は○○②○で89人、2位は○○○③○で71人、3位は○①で69人、4位はメロい65人、5位はsetlog56人、6位は滅53人"
-        width={867}
-        height={445}
-        // 文字がぼやけないように、画像は変換せずにそのまま表示する
-        unoptimized
-        priority
-        className="h-auto w-full rounded-2xl bg-white"
-      />
+      <RankingBoard />
       {isHost ? <HostHints /> : <PinForm />}
       <form action={action} className="flex w-full flex-col items-center gap-3">
         <label htmlFor="answer" className="text-xl font-bold">
