@@ -353,3 +353,31 @@ model Otoshidama2027TimerSetting {
 
   @@map("otoshidama2027_timer_settings")
 }
+
+/// お年玉企画2027 の挑戦2(クマから取り返せ)の1回分(docs/otoshidama2027/challenge2.md)
+model Otoshidama2027BearRound {
+  id       Int      @id @default(autoincrement())
+  // 3、2、1 のあとの、全員が始められる時刻
+  startAt  DateTime @map("start_at")
+  // 開始から、クマが起きるまでの時間(ミリ秒)
+  wakeMs   Int      @map("wake_ms")
+  // クマが片目を開ける時刻(開始からのミリ秒)
+  peeksMs  Int[]    @map("peeks_ms")
+
+  takes Otoshidama2027BearTake[]
+
+  @@map("otoshidama2027_bear_rounds")
+}
+
+/// 挑戦2の、1回の中の1人分の記録。行があって金額がない間は、ボタンを押している
+model Otoshidama2027BearTake {
+  roundId Int    @map("round_id")
+  seat    String
+  // 持ち帰れた金額(円)。起きるまで離さなければ 0
+  amount  Int?
+
+  round Otoshidama2027BearRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+
+  @@id([roundId, seat])
+  @@map("otoshidama2027_bear_takes")
+}
