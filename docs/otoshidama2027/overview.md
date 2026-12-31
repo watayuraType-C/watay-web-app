@@ -12,7 +12,7 @@
 | 画面 | URL | 中身 |
 |---|---|---|
 | トップ | `/otoshidama2027` | タイトル、紹介、スタートボタン |
-| 導入動画 | `/otoshidama2027/intro` | YouTubeの動画と、mapへ進むボタン |
+| 導入動画 | `/otoshidama2027/intro` | YouTubeの動画([内容](intro-video.md))と、mapへ進むボタン |
 | map | `/otoshidama2027/map` | 進み具合と次の挑戦。主催者には進捗リセットボタンも出る |
 | 挑戦 | `/otoshidama2027/challenge/1`〜`5` | 挑戦の中身 |
 | エンディング | `/otoshidama2027/ending` | YouTubeのエンディング動画 |
