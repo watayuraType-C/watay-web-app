@@ -381,3 +381,27 @@ model Otoshidama2027BearTake {
   @@id([roundId, seat])
   @@map("otoshidama2027_bear_takes")
 }
+
+/// お年玉企画2027 の挑戦5(追跡)の、今の回。行は1つだけ(docs/otoshidama2027/challenge5.md)
+model Otoshidama2027Chase {
+  id         Int       @id @default(1)
+  // 回を区別するID。やり直す前の画面から送られた記録を、受け付けないために使う
+  runId      String    @map("run_id")
+  // 3、2、1 のあとの、追跡が始まる時刻
+  startAt    DateTime  @map("start_at")
+  // クマを捕まえた時刻
+  capturedAt DateTime? @map("captured_at")
+
+  @@map("otoshidama2027_chases")
+}
+
+/// 挑戦5の、今の回の席ごとの進み具合
+model Otoshidama2027ChaseSeat {
+  seat  String    @id
+  // 役目の成功の数(失敗すると減る)
+  score Int       @default(0)
+  // 網を投げるボタンを押した時刻
+  netAt DateTime? @map("net_at")
+
+  @@map("otoshidama2027_chase_seats")
+}

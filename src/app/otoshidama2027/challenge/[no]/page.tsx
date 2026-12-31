@@ -1,11 +1,13 @@
 /**
  * 挑戦の画面(`/otoshidama2027/challenge/1`〜`5`)。
- * 中身が決まっていない挑戦は、「クリア」ボタンだけを置く。
+ * 番号ごとに、中身の部品を切り替える。
  */
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { CHALLENGE2_NO } from "@/features/otoshidama2027/bear";
 import { getBearState } from "@/features/otoshidama2027/bear-repository";
+import { CHALLENGE5_NO } from "@/features/otoshidama2027/chase";
+import { getChaseState } from "@/features/otoshidama2027/chase-repository";
 import { CHALLENGE1_NO } from "@/features/otoshidama2027/challenge1";
 import { CHALLENGE3_NO } from "@/features/otoshidama2027/challenge3";
 import {
@@ -26,14 +28,14 @@ import {
   getDifficulty,
   getRound,
 } from "@/features/otoshidama2027/timer-repository";
-import { clearChallenge } from "../../actions";
 import { AutoRefresh } from "../../_components/auto-refresh";
 import { BearGame } from "../../_components/bear-game";
 import { Challenge1 } from "../../_components/challenge1";
 import { Challenge3 } from "../../_components/challenge3";
+import { ChaseGame } from "../../_components/chase-game";
 import { TimerHost } from "../../_components/timer-host";
 import { TimerPlayer } from "../../_components/timer-player";
-import { PRIMARY_BUTTON, Screen } from "../../_components/screen";
+import { Screen } from "../../_components/screen";
 
 /** 挑戦を表示する。まだ開いていない挑戦は、URLを直接開いても map へ戻す。 */
 export default async function ChallengePage({
@@ -56,12 +58,13 @@ export default async function ChallengePage({
     : undefined;
 
   const isBear = challenge.no === CHALLENGE2_NO;
+  const isCompact = isBear || challenge.no === CHALLENGE5_NO;
 
   return (
-    // 挑戦2は、長押しボタンや舞台をスクロールせずに見せたいので、見出しを省いて余白を詰める
-    <Screen compact={isBear}>
+    // 挑戦2と5は、ボタンや舞台をスクロールせずに見せたいので、見出しを省いて余白を詰める
+    <Screen compact={isCompact}>
       <AutoRefresh />
-      {isBear ? (
+      {isCompact ? (
         <h1 className="sr-only">{challenge.title}</h1>
       ) : (
         <>
@@ -102,19 +105,13 @@ export default async function ChallengePage({
             <TimerHost seats={seats} nextDifficulty={await getDifficulty()} />
           )}
         </>
-      ) : (
-        <>
-          <p className="text-sm">(挑戦の中身は準備中です)</p>
-          <form
-            action={clearChallenge.bind(null, challenge.no)}
-            className="flex w-full justify-center"
-          >
-            <button type="submit" className={PRIMARY_BUTTON}>
-              クリア
-            </button>
-          </form>
-        </>
-      )}
+      ) : challenge.no === CHALLENGE5_NO ? (
+        <ChaseGame
+          initial={await getChaseState()}
+          seat={isSeat(role) ? role : null}
+          isHost={role === HOST_ROLE}
+        />
+      ) : null}
       <Link href="/otoshidama2027/map" className="underline">
         map へ戻る
       </Link>

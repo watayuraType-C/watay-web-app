@@ -26,10 +26,10 @@ const PICTURE_OF: Record<Scene, (typeof PICTURES)[number]["name"]> = {
 };
 
 /**
- * 演出の動き。この画面だけで使うので、部品と一緒に置く。
+ * 挑戦2と5で使う演出の動き。`Shout` や `Confetti` を使う画面では、これも読み込む。
  * shake は揺れ、float は「Z」が浮かぶ、fall は紙吹雪が落ちる、pop は文字が飛び出す動き。
  */
-const KEYFRAMES = `
+export const KEYFRAMES = `
 @keyframes bear-shake { 0%,100% { translate: 0 0 } 25% { translate: -8px 4px } 75% { translate: 8px -4px } }
 @keyframes bear-float { 0% { opacity: 0; translate: 0 20px; scale: .6 } 30% { opacity: 1 } 100% { opacity: 0; translate: 30px -60px; scale: 1.3 } }
 @keyframes bear-fall { from { translate: 0 -10vh; rotate: 0deg } to { translate: 0 110vh; rotate: 540deg } }
