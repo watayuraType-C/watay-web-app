@@ -15,6 +15,15 @@ import {
   resetBear,
   startBearRound,
 } from "@/features/otoshidama2027/bear-repository";
+import { CHALLENGE5_NO, distanceOf, ROLES } from "@/features/otoshidama2027/chase";
+import {
+  captureBear,
+  getChaseState,
+  resetChase,
+  setScore,
+  startChase,
+  throwNet,
+} from "@/features/otoshidama2027/chase-repository";
 import {
   CHALLENGE1_HINTS,
   CHALLENGE1_NO,
@@ -27,7 +36,6 @@ import {
   type Hint,
   isCorrectAnswer,
 } from "@/features/otoshidama2027/challenge3";
-import { CHALLENGES } from "@/features/otoshidama2027/challenges";
 import { recordClear, resetClears } from "@/features/otoshidama2027/repository";
 import {
   HOST_ROLE,
@@ -52,31 +60,6 @@ import {
   startSeat,
   stopSeat,
 } from "@/features/otoshidama2027/timer-repository";
-
-/** 画面から送られた挑戦の番号の検査。 */
-const challengeNoSchema = z.number().int().min(1).max(CHALLENGES.length);
-
-/** 挑戦をクリアとして記録して、map(最後の挑戦ならエンディング)へ進む。 */
-export async function clearChallenge(value: number): Promise<void> {
-  await requireOtoshidamaRole();
-  const no = challengeNoSchema.parse(value);
-  // 中身がある挑戦は、直接呼んで答えずにクリアできないように、断る
-  if (
-    no === CHALLENGE1_NO ||
-    no === CHALLENGE2_NO ||
-    no === CHALLENGE3_NO ||
-    no === CHALLENGE4_NO
-  ) {
-    throw new Error("この挑戦は、ボタンだけではクリアできません");
-  }
-  // 開いていない挑戦(リセット直後の古い画面など)は、記録せずに map へ戻す
-  const recorded = await recordClear(no);
-  redirect(
-    recorded && no === CHALLENGES.length
-      ? "/otoshidama2027/ending"
-      : "/otoshidama2027/map",
-  );
-}
 
 /** 画面から送られた文字(回答や暗証番号)の検査。長すぎる入力は扱わない。 */
 const inputSchema = z.string().max(50);
@@ -144,6 +127,7 @@ export async function resetProgress(): Promise<void> {
   await resetClears();
   await deleteRound();
   await resetBear();
+  await resetChase();
   // 押した本人の map を、すぐ最初の状態にする(他の端末は、定期的な取り直しで反映される)
   refresh();
 }
@@ -255,4 +239,56 @@ export async function endBearHold(
 export async function restartBear(): Promise<void> {
   await requireHost();
   await resetBear();
+  await resetChase();
+}
+
+/** 挑戦5の回のIDの検査。 */
+const runIdSchema = z.uuid();
+
+/** 挑戦5の追跡を始める(やり直す)。主催者だけ。 */
+export async function startChaseAction(): Promise<void> {
+  await requireHost();
+  await startChase();
+}
+
+/** 挑戦5の、自分の役目の成功の数を記録する。 */
+export async function updateChaseScore(
+  runId: string,
+  score: number,
+): Promise<void> {
+  const seat = await requireSeat();
+  await setScore(
+    seat,
+    runIdSchema.parse(runId),
+    z.number().int().min(0).max(1000).parse(score),
+  );
+}
+
+/** 挑戦5で網を投げる。3人そろえば、クリアにする。 */
+export async function throwChaseNet(
+  runId: string,
+  pressedAt: number,
+): Promise<void> {
+  const seat = await requireSeat();
+  const captured = await throwNet(
+    seat,
+    runIdSchema.parse(runId),
+    Math.round(z.number().min(0).max(8e12).parse(pressedAt)),
+  );
+  if (captured) await recordClear(CHALLENGE5_NO);
+}
+
+/** 挑戦5で詰まったときの手助け。追いつく前は距離を0にし、追いついた後は捕まえる。主催者だけ。 */
+export async function forceChase(): Promise<void> {
+  await requireHost();
+  const state = await getChaseState();
+  if (!state.run) return;
+  if (distanceOf(state) > 0) {
+    for (const seat of SEATS) {
+      await setScore(seat, state.run.runId, ROLES[seat].goal);
+    }
+    return;
+  }
+  await captureBear();
+  await recordClear(CHALLENGE5_NO);
 }

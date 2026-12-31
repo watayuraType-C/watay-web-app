@@ -48,3 +48,5 @@ next-env.d.ts
 
 # お年玉企画の動画の元データ(大きく、GitHub の上限を超える。再生は YouTube から)
 /public/otoshidama2027/*.mp4
+# お年玉企画の画像の元データ(家族のイラストを含む。画面で使う WebP だけを Git に入れる)
+/public/otoshidama2027/*.jpeg

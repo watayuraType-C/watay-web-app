@@ -24,57 +24,10 @@ import {
 import { BearScene, Confetti, Shout } from "./bear-scene";
 import { enableSound, play } from "./bear-sounds";
 import { PRIMARY_BUTTON } from "./screen";
-
-/** 状態を取り直す間隔(ミリ秒)。 */
-const POLL_MS = 500;
+import { useLiveState } from "./use-live-state";
 
 /** 金額を「1,200円」の形にする。 */
 const yen = (value: number) => `${value.toLocaleString("ja-JP")}円`;
-
-/**
- * 状態を短い間隔で取り直し、サーバーの今の時刻も返す。
- * 端末の時計はずれていることがあるので、サーバーの時刻との差を測って使う。
- */
-function useBearState(initial: BearState) {
-  const [state, setState] = useState(initial);
-  const [now, setNow] = useState(initial.serverNow);
-  const offset = useRef<number | null>(null);
-  /** 差を測ったときの往復時間。短いほど正確なので、一番短いときの差を残す。 */
-  const bestTrip = useRef(Infinity);
-
-  const reload = useCallback(async () => {
-    const sent = performance.now();
-    const response = await fetch("/api/otoshidama2027/bear", {
-      cache: "no-store",
-    }).catch(() => null);
-    if (!response?.ok) return;
-    const next: BearState = await response.json();
-    const received = performance.now();
-    if (received - sent <= bestTrip.current) {
-      bestTrip.current = received - sent;
-      offset.current = next.serverNow - (sent + received) / 2;
-    }
-    setState(next);
-  }, []);
-
-  useEffect(() => {
-    const poll = setInterval(() => void reload(), POLL_MS);
-    const clock = setInterval(() => {
-      if (offset.current !== null) setNow(performance.now() + offset.current);
-    }, 50);
-    return () => {
-      clearInterval(poll);
-      clearInterval(clock);
-    };
-  }, [reload]);
-
-  /** `performance.now()` と同じ基準の時刻を、サーバーの時刻にする。 */
-  const toServer = useCallback(
-    (time: number) => time + (offset.current ?? 0),
-    [],
-  );
-  return { state, now, reload, toServer };
-}
 
 /** 参加者の長押しボタン。起きる前に離せば、その分を持ち帰れる。 */
 function HoldButton({
@@ -83,7 +36,7 @@ function HoldButton({
   now,
   toServer,
   reload,
-}: ReturnType<typeof useBearState> & { seat: Seat }) {
+}: ReturnType<typeof useLiveState<BearState>> & { seat: Seat }) {
   /** 押している回と、押し始めた時刻(回の開始からのミリ秒)。 */
   const [hold, setHold] = useState<{ roundId: number; pressMs: number } | null>(
     null,
@@ -300,7 +253,7 @@ export function BearGame({
   seat: Seat | null;
   isHost: boolean;
 }) {
-  const bear = useBearState(initial);
+  const bear = useLiveState("/api/otoshidama2027/bear", initial);
   const { state, now, reload } = bear;
   const { round, total } = state;
   const phase: BearPhase = round ? phaseAt(round, now) : "sleeping";
