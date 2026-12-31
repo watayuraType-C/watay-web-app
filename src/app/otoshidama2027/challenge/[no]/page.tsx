@@ -4,6 +4,8 @@
  */
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { CHALLENGE2_NO } from "@/features/otoshidama2027/bear";
+import { getBearState } from "@/features/otoshidama2027/bear-repository";
 import { CHALLENGE1_NO } from "@/features/otoshidama2027/challenge1";
 import { CHALLENGE3_NO } from "@/features/otoshidama2027/challenge3";
 import {
@@ -26,6 +28,7 @@ import {
 } from "@/features/otoshidama2027/timer-repository";
 import { clearChallenge } from "../../actions";
 import { AutoRefresh } from "../../_components/auto-refresh";
+import { BearGame } from "../../_components/bear-game";
 import { Challenge1 } from "../../_components/challenge1";
 import { Challenge3 } from "../../_components/challenge3";
 import { TimerHost } from "../../_components/timer-host";
@@ -52,18 +55,37 @@ export default async function ChallengePage({
     ? seats?.find((state) => state.seat === role)
     : undefined;
 
+  const isBear = challenge.no === CHALLENGE2_NO;
+
   return (
-    <Screen>
+    // 挑戦2は、長押しボタンや舞台をスクロールせずに見せたいので、見出しを省いて余白を詰める
+    <Screen compact={isBear}>
       <AutoRefresh />
-      <p className="text-sm font-bold tracking-[0.3em] text-amber-200">
-        挑戦 {challenge.no}
-      </p>
-      <h1 className="text-4xl font-black text-amber-300">{challenge.title}</h1>
-      {status === "cleared" && (
-        <p role="status">この挑戦はクリア済みです。もう一度挑戦できます。</p>
+      {isBear ? (
+        <h1 className="sr-only">{challenge.title}</h1>
+      ) : (
+        <>
+          <p className="text-sm font-bold tracking-[0.3em] text-amber-200">
+            挑戦 {challenge.no}
+          </p>
+          <h1 className="text-4xl font-black text-amber-300">
+            {challenge.title}
+          </h1>
+          {status === "cleared" && (
+            <p role="status">
+              この挑戦はクリア済みです。もう一度挑戦できます。
+            </p>
+          )}
+        </>
       )}
       {challenge.no === CHALLENGE1_NO ? (
         <Challenge1 isHost={role === HOST_ROLE} />
+      ) : isBear ? (
+        <BearGame
+          initial={await getBearState()}
+          seat={isSeat(role) ? role : null}
+          isHost={role === HOST_ROLE}
+        />
       ) : challenge.no === CHALLENGE3_NO ? (
         <Challenge3 isHost={role === HOST_ROLE} />
       ) : seats ? (

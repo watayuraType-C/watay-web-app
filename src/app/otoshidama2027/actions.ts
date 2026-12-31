@@ -7,6 +7,14 @@
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { z } from "zod";
+import { CHALLENGE2_NO, GOAL_YEN } from "@/features/otoshidama2027/bear";
+import {
+  beginHold,
+  endHold,
+  getBearState,
+  resetBear,
+  startBearRound,
+} from "@/features/otoshidama2027/bear-repository";
 import {
   CHALLENGE1_HINTS,
   CHALLENGE1_NO,
@@ -55,6 +63,7 @@ export async function clearChallenge(value: number): Promise<void> {
   // 中身がある挑戦は、直接呼んで答えずにクリアできないように、断る
   if (
     no === CHALLENGE1_NO ||
+    no === CHALLENGE2_NO ||
     no === CHALLENGE3_NO ||
     no === CHALLENGE4_NO
   ) {
@@ -134,6 +143,7 @@ export async function resetProgress(): Promise<void> {
   }
   await resetClears();
   await deleteRound();
+  await resetBear();
   // 押した本人の map を、すぐ最初の状態にする(他の端末は、定期的な取り直しで反映される)
   refresh();
 }
@@ -203,4 +213,46 @@ export async function changeDifficulty(value: Difficulty): Promise<void> {
   const keys = Object.keys(DIFFICULTIES) as [Difficulty, ...Difficulty[]];
   await setDifficulty(z.enum(keys).parse(value));
   refresh();
+}
+
+/** 挑戦2の回のIDの検査。 */
+const bearRoundSchema = z.number().int().positive();
+
+/** 挑戦2の時刻(回の開始からのミリ秒)の検査。 */
+const bearTimeSchema = z.number().min(-60_000).max(60_000);
+
+/** 挑戦2の、次の回を始める。主催者だけ。 */
+export async function startBearRoundAction(): Promise<void> {
+  await requireHost();
+  await startBearRound();
+}
+
+/** 挑戦2で、ボタンを押し始めたことを記録する。 */
+export async function beginBearHold(roundId: number): Promise<void> {
+  const seat = await requireSeat();
+  await beginHold(seat, bearRoundSchema.parse(roundId));
+}
+
+/** 挑戦2で、指を離した結果を記録する。目標に届いたら、クリアにする。 */
+export async function endBearHold(
+  roundId: number,
+  pressMs: number,
+  releaseMs: number,
+): Promise<void> {
+  const seat = await requireSeat();
+  await endHold(
+    seat,
+    bearRoundSchema.parse(roundId),
+    bearTimeSchema.parse(pressMs),
+    bearTimeSchema.parse(releaseMs),
+  );
+  if ((await getBearState()).total >= GOAL_YEN) {
+    await recordClear(CHALLENGE2_NO);
+  }
+}
+
+/** 挑戦2を0円に戻して、もう一度遊ぶ。主催者だけ。クリアの記録は残る。 */
+export async function restartBear(): Promise<void> {
+  await requireHost();
+  await resetBear();
 }

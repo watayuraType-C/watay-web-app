@@ -1,0 +1,410 @@
+/**
+ * 挑戦2(クマから取り返せ)の画面。参加者は長押しで取り返し、主催者の画面(テレビ)は全員の様子と音を出す。
+ */
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  amountFor,
+  type BearPhase,
+  type BearState,
+  GOAL_YEN,
+  isRoundOver,
+  phaseAt,
+  RESULT_MS,
+} from "@/features/otoshidama2027/bear";
+import { SEATS, type Seat } from "@/features/otoshidama2027/timer";
+import {
+  beginBearHold,
+  endBearHold,
+  restartBear,
+  startBearRoundAction,
+} from "../actions";
+import { BearScene, Confetti, Shout } from "./bear-scene";
+import { enableSound, play } from "./bear-sounds";
+import { PRIMARY_BUTTON } from "./screen";
+
+/** 状態を取り直す間隔(ミリ秒)。 */
+const POLL_MS = 500;
+
+/** 金額を「1,200円」の形にする。 */
+const yen = (value: number) => `${value.toLocaleString("ja-JP")}円`;
+
+/**
+ * 状態を短い間隔で取り直し、サーバーの今の時刻も返す。
+ * 端末の時計はずれていることがあるので、サーバーの時刻との差を測って使う。
+ */
+function useBearState(initial: BearState) {
+  const [state, setState] = useState(initial);
+  const [now, setNow] = useState(initial.serverNow);
+  const offset = useRef<number | null>(null);
+  /** 差を測ったときの往復時間。短いほど正確なので、一番短いときの差を残す。 */
+  const bestTrip = useRef(Infinity);
+
+  const reload = useCallback(async () => {
+    const sent = performance.now();
+    const response = await fetch("/api/otoshidama2027/bear", {
+      cache: "no-store",
+    }).catch(() => null);
+    if (!response?.ok) return;
+    const next: BearState = await response.json();
+    const received = performance.now();
+    if (received - sent <= bestTrip.current) {
+      bestTrip.current = received - sent;
+      offset.current = next.serverNow - (sent + received) / 2;
+    }
+    setState(next);
+  }, []);
+
+  useEffect(() => {
+    const poll = setInterval(() => void reload(), POLL_MS);
+    const clock = setInterval(() => {
+      if (offset.current !== null) setNow(performance.now() + offset.current);
+    }, 50);
+    return () => {
+      clearInterval(poll);
+      clearInterval(clock);
+    };
+  }, [reload]);
+
+  /** `performance.now()` と同じ基準の時刻を、サーバーの時刻にする。 */
+  const toServer = useCallback(
+    (time: number) => time + (offset.current ?? 0),
+    [],
+  );
+  return { state, now, reload, toServer };
+}
+
+/** 参加者の長押しボタン。起きる前に離せば、その分を持ち帰れる。 */
+function HoldButton({
+  seat,
+  state,
+  now,
+  toServer,
+  reload,
+}: ReturnType<typeof useBearState> & { seat: Seat }) {
+  /** 押している回と、押し始めた時刻(回の開始からのミリ秒)。 */
+  const [hold, setHold] = useState<{ roundId: number; pressMs: number } | null>(
+    null,
+  );
+  /** この端末で結果が出た回。サーバーに届く前でも、すぐ表示する。 */
+  const [result, setResult] = useState<{
+    roundId: number;
+    amount: number;
+  } | null>(null);
+  const holdRef = useRef(hold);
+  const { round, takes } = state;
+
+  /** 指を離した(または、クマが起きた)ときに、結果を送る。 */
+  const release = useCallback(
+    async (releaseMs: number) => {
+      const current = holdRef.current;
+      if (!current || !round || current.roundId !== round.id) return;
+      holdRef.current = null;
+      setHold(null);
+      const amount =
+        releaseMs < round.wakeMs
+          ? amountFor(releaseMs - Math.max(current.pressMs, 0))
+          : 0;
+      setResult({ roundId: current.roundId, amount });
+      await endBearHold(current.roundId, current.pressMs, releaseMs);
+      await reload();
+    },
+    [round, reload],
+  );
+
+  // 起きた瞬間に押していたら、捕まる
+  useEffect(() => {
+    if (hold && round && now >= round.startAt + round.wakeMs) {
+      void release(round.wakeMs);
+    }
+  }, [hold, round, now, release]);
+
+  if (!round || isRoundOver(round, now)) {
+    return (
+      <p className="rounded-full bg-black/40 px-6 py-3 font-bold">
+        主催者のスタートを待とう
+      </p>
+    );
+  }
+  const take = takes.find((item) => item.seat === seat);
+  const amount =
+    result?.roundId === round.id ? result.amount : (take?.amount ?? null);
+  if (amount !== null) {
+    return (
+      <p
+        role="status"
+        className={`w-full animate-[bear-pop_0.35s_ease-out] rounded-3xl border-4 py-6 text-4xl font-black ${
+          amount > 0
+            ? "border-amber-300 bg-amber-100 text-red-800"
+            : "border-zinc-500 bg-zinc-900 text-zinc-200"
+        }`}
+      >
+        {amount > 0 ? `💰 ${yen(amount)} ゲット!` : "😱 0円…"}
+      </p>
+    );
+  }
+
+  const holding = hold?.roundId === round.id;
+  const elapsed = now - round.startAt;
+  // 別の端末で押した記録や、画面を開き直した場合は、この回はもう押せない
+  if (take && !holding) return <p className="font-bold">この回はおわり</p>;
+
+  const down = (time: number) => {
+    const next = { roundId: round.id, pressMs: toServer(time) - round.startAt };
+    holdRef.current = next;
+    setHold(next);
+    void beginBearHold(round.id);
+  };
+  const up = (time: number) => void release(toServer(time) - round.startAt);
+
+  return (
+    <>
+      {/* 押している間は、画面のふちを赤くして、緊張感を出す */}
+      {holding && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-40 animate-pulse shadow-[inset_0_0_80px_30px_rgba(239,68,68,0.85)]"
+        />
+      )}
+      <p
+        className={`font-mono font-black text-amber-300 tabular-nums drop-shadow-lg ${
+          holding ? "text-6xl" : "text-5xl"
+        }`}
+      >
+        {yen(holding ? amountFor(elapsed - Math.max(hold.pressMs, 0)) : 0)}
+      </p>
+      <button
+        type="button"
+        disabled={elapsed < 0}
+        onPointerDown={(event) => {
+          // 指が少しずれても、離したことにならないようにする
+          event.currentTarget.setPointerCapture(event.pointerId);
+          down(event.timeStamp);
+        }}
+        onPointerUp={(event) => up(event.timeStamp)}
+        onPointerCancel={(event) => up(event.timeStamp)}
+        // 長押しで、コピーなどのメニューが出ないようにする
+        onContextMenu={(event) => event.preventDefault()}
+        className={`relative z-50 size-44 touch-none rounded-full border-8 text-xl font-black shadow-2xl shadow-black/50 transition-transform select-none [-webkit-touch-callout:none] disabled:opacity-50 ${
+          holding
+            ? "scale-95 border-red-300 bg-red-600 text-white"
+            : "border-amber-100 bg-amber-300 text-red-950"
+        }`}
+      >
+        {holding ? "離すと持ち帰る" : "長押しで取り返す"}
+      </button>
+    </>
+  );
+}
+
+/** 主催者の画面の、3人の様子。 */
+function SeatList({ state, over }: { state: BearState; over: boolean }) {
+  return (
+    <ul className="grid w-full grid-cols-3 gap-2 lg:grid-cols-1">
+      {SEATS.map((seat) => {
+        const take = state.takes.find((item) => item.seat === seat);
+        let text = "待機中";
+        let color = "border-white/15 bg-black/40";
+        if (take?.amount === null && !over) {
+          text = "粘り中!";
+          color = "border-red-300 bg-red-600 animate-pulse";
+        } else if (take?.amount) {
+          text = `+${yen(take.amount)}`;
+          color = "border-amber-200 bg-amber-300 text-red-950";
+        } else if (take) {
+          text = "捕まった";
+          color = "border-zinc-600 bg-zinc-900 text-zinc-300";
+        }
+        return (
+          <li
+            key={seat}
+            className={`rounded-2xl border-2 px-2 py-2 lg:flex lg:items-center lg:justify-between lg:px-4 ${color}`}
+          >
+            <span className="block text-sm font-bold">{seat}</span>
+            <span className="text-xl font-black">{text}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** 目標に届いたあとの演出。喜んだ直後に、クマが起きて持ち逃げする。 */
+function Finale({ isHost }: { isHost: boolean }) {
+  const [step, setStep] = useState(0);
+
+  useEffect(() => {
+    if (isHost) play("fanfare");
+    const timers = [
+      setTimeout(() => {
+        setStep(1);
+        if (isHost) play("wake");
+      }, 4000),
+      setTimeout(() => {
+        setStep(2);
+        if (isHost) play("bike");
+      }, 6500),
+      setTimeout(() => setStep(3), 10500),
+    ];
+    return () => timers.forEach(clearTimeout);
+  }, [isHost]);
+
+  return (
+    <div className="flex w-full max-w-4xl flex-col items-center gap-5">
+      {step === 0 && <Confetti />}
+      <BearScene
+        scene={step === 0 ? "sleeping" : step === 1 ? "awake" : "escape"}
+      >
+        {step === 0 && <Shout>取り返した!!</Shout>}
+        {step === 1 && (
+          <div className="mt-auto pb-2">
+            <Shout>それは俺のだ!!</Shout>
+          </div>
+        )}
+      </BearScene>
+      {step >= 2 && (
+        <p className="animate-[bear-pop_0.5s_ease-out] text-3xl font-black">
+          やつは逃げた…
+          <span className="block text-amber-300">追いかけろ!</span>
+        </p>
+      )}
+      {step === 3 && (
+        <>
+          <Link href="/otoshidama2027/map" className={PRIMARY_BUTTON}>
+            追いかける
+          </Link>
+          {isHost && (
+            <button
+              type="button"
+              onClick={() => void restartBear()}
+              className="text-sm underline"
+            >
+              もう一度遊ぶ(0円に戻す)
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** 挑戦2の画面全体。`seat` が無い人(主催者)は、テレビに映す画面になる。 */
+export function BearGame({
+  initial,
+  seat,
+  isHost,
+}: {
+  initial: BearState;
+  seat: Seat | null;
+  isHost: boolean;
+}) {
+  const bear = useBearState(initial);
+  const { state, now, reload } = bear;
+  const { round, total } = state;
+  const phase: BearPhase = round ? phaseAt(round, now) : "sleeping";
+  const over = isRoundOver(round, now);
+  const count =
+    round && phase === "countdown"
+      ? Math.ceil((round.startAt - now) / 1000)
+      : null;
+  // 起きた直後の結果を見せてから、演出に入る
+  const finished =
+    total >= GOAL_YEN &&
+    (!round || now >= round.startAt + round.wakeMs + RESULT_MS);
+  const playing = round !== null && !over;
+
+  // 音は、テレビにつないだ主催者の画面だけで鳴らす
+  useEffect(() => {
+    if (!isHost || !playing) return;
+    if (phase === "countdown") play("count");
+    else if (phase === "peeking") play("peek");
+    else if (phase === "awake") play("wake");
+    else {
+      play("snore");
+      const timer = setInterval(() => play("snore"), 2200);
+      return () => clearInterval(timer);
+    }
+  }, [isHost, playing, phase, count]);
+
+  const previousTotal = useRef(total);
+  useEffect(() => {
+    if (isHost && total > previousTotal.current) play("coin");
+    previousTotal.current = total;
+  }, [isHost, total]);
+
+  if (finished) return <Finale isHost={isHost} />;
+
+  const meter = (
+    <div className="w-full rounded-2xl border-2 border-amber-300/60 bg-black/40 px-4 py-3">
+      <p className="text-sm font-bold text-amber-100">取り返した金額</p>
+      <p className="text-4xl font-black text-amber-300 tabular-nums">
+        {yen(total)}
+        <span className="text-base text-amber-100"> / {yen(GOAL_YEN)}</span>
+      </p>
+      {/* 端末ごとに色が変わらないように、バーは自分で描く */}
+      <div
+        role="progressbar"
+        aria-label="取り返した金額"
+        aria-valuenow={Math.min(total, GOAL_YEN)}
+        aria-valuemax={GOAL_YEN}
+        className="mt-2 h-4 overflow-hidden rounded-full bg-white/15"
+      >
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-200 transition-[width] duration-700"
+          style={{ width: `${Math.min((total / GOAL_YEN) * 100, 100)}%` }}
+        />
+      </div>
+    </div>
+  );
+
+  const stage = (
+    <BearScene scene={phase}>
+      {count !== null && <Shout key={count}>{count}</Shout>}
+      {playing && phase === "awake" && (
+        <div className="mt-auto pb-2">
+          <Shout>起きた!!</Shout>
+        </div>
+      )}
+    </BearScene>
+  );
+
+  // 参加者のスマホは、縦に並べる
+  if (seat) {
+    return (
+      <div className="flex w-full max-w-md flex-col items-center gap-4">
+        {meter}
+        {stage}
+        <HoldButton {...bear} seat={seat} />
+      </div>
+    );
+  }
+
+  // 主催者の画面はテレビに映すので、広い画面では、舞台の横に情報を置く
+  return (
+    <div className="grid w-full max-w-6xl items-start gap-4 lg:grid-cols-[2fr_1fr]">
+      {stage}
+      <div className="flex flex-col items-center gap-3">
+        {meter}
+        <SeatList state={state} over={phase === "awake"} />
+        <button
+          type="button"
+          disabled={!over}
+          onClick={async () => {
+            enableSound();
+            await startBearRoundAction();
+            await reload();
+          }}
+          className={`${PRIMARY_BUTTON} disabled:opacity-40`}
+        >
+          スタート
+        </button>
+        <p className="text-sm">
+          クマが起きる前に指を離せ。
+          <span className="block">起きたときに押していたら0円!</span>
+        </p>
+      </div>
+    </div>
+  );
+}
