@@ -15,11 +15,19 @@ import {
   travelled,
 } from "./chase";
 
-/** 走り始めからの長さが `at` の場所に着く時刻。速くなっていくので、少しずつ進めて調べる。 */
+/**
+ * 走り始めからの長さが `at` の場所に着く時刻。速くなっていくので、範囲を半分ずつ狭めて探す。
+ * 1ミリ秒ずつ調べると、CIの機械ではテストが時間切れになる。
+ */
 function arrivalMs(level: Level, at: number): number {
-  let ms = 0;
-  while (travelled(level, ms) < at) ms += 1;
-  return ms;
+  let low = 0;
+  let high: number = CHASE_MS;
+  while (high - low > 1) {
+    const middle = Math.floor((low + high) / 2);
+    if (travelled(level, middle) < at) low = middle;
+    else high = middle;
+  }
+  return high;
 }
 
 /** 障害物の手前で跳び続けて、走り切れるかを調べる。 */
