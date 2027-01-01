@@ -9,7 +9,10 @@ import { PRIMARY_BUTTON, Screen } from "./_components/screen";
 /** ブラウザのタブ名に使う、ページの基本情報。 */
 export const metadata = { title: "お年玉企画2027 | watay-web-app" };
 
-/** 画面を横切り続ける、逃げるクマと、追いかける3人。 */
+/**
+ * 画面を横切り続ける、3人の追跡チーム。
+ * 犯人は導入動画で明かすので、このページと導入のページには、犯人の絵や名前を出さない。
+ */
 function Parade() {
   return (
     <div
@@ -18,19 +21,15 @@ function Parade() {
     >
       <div className="absolute inset-x-0 bottom-0 h-3 border-t-4 border-amber-300 bg-[#2a0810]" />
       <div className="absolute bottom-2 left-0 flex h-32 w-max animate-[oto-cross_11s_linear_infinite] items-end gap-[16vw]">
-        {(["hero", "bear"] as const).map((name, i) => (
-          <Image
-            key={name}
-            src={`/otoshidama2027/chase-${name}.webp`}
-            alt=""
-            width={800}
-            height={675}
-            unoptimized
-            loading="eager"
-            className="h-full w-auto animate-[oto-bob_0.4s_ease-in-out_infinite] drop-shadow-2xl"
-            style={{ animationDelay: `${i * -0.2}s` }}
-          />
-        ))}
+        <Image
+          src="/otoshidama2027/chase-hero.webp"
+          alt=""
+          width={800}
+          height={675}
+          unoptimized
+          loading="eager"
+          className="h-full w-auto animate-[oto-bob_0.4s_ease-in-out_infinite] drop-shadow-2xl"
+        />
       </div>
     </div>
   );
@@ -53,7 +52,7 @@ export default async function OtoshidamaTopPage() {
         <p className="oto-brush oto-in [text-shadow:0_2px_8px_#3a0711] text-2xl leading-relaxed [--i:7] sm:text-4xl">
           お年玉が、盗まれた。
           <span className="block text-xl text-amber-200 sm:text-3xl">
-            夜が明けるまでに、クマから取り返せ!
+            夜が明けるまでに、取り返せ!
           </span>
         </p>
         <div className="oto-in w-full max-w-xs [--i:11]">

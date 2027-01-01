@@ -10,7 +10,7 @@ import { Video } from "../_components/video";
 
 /** 画面の下を流れる、速報の文。 */
 const HEADLINES =
-  "【速報】お年玉、金庫から消える ◆ 犯人はサングラスの悪いクマか ◆ じっちゃん「まさか、うちが…」 ◆ 3人の追跡チームに出動要請 ◆ ";
+  "【速報】お年玉、金庫から消える ◆ 犯人は、いまだ逃走中 ◆ じっちゃん「まさか、うちが…」 ◆ 3人の追跡チームに出動要請 ◆ ";
 
 /** 導入動画と、map へ進むボタンを表示する。 */
 export default async function IntroPage() {
@@ -36,7 +36,7 @@ export default async function IntroPage() {
           </p>
         </div>
       </section>
-      <Guide text="クマは、まだ遠くへは行っていません。手がかりを追って、お年玉を取り返してください!" />
+      <Guide text="犯人は、まだ遠くへは行っていません。手がかりを追って、お年玉を取り返してください!" />
       <Link
         href="/otoshidama2027/map"
         className={`${PRIMARY_BUTTON} oto-pulse`}
