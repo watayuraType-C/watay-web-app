@@ -12,7 +12,6 @@ import {
   GOAL_YEN,
   isRoundOver,
   phaseAt,
-  RESULT_MS,
 } from "@/features/otoshidama2027/bear";
 import { SEATS, type Seat } from "@/features/otoshidama2027/timer";
 import {
@@ -54,6 +53,7 @@ function HoldButton({
   const [result, setResult] = useState<{
     roundId: number;
     amount: number;
+    caught: boolean;
   } | null>(null);
   const holdRef = useRef(hold);
   const { round, takes } = state;
@@ -65,11 +65,11 @@ function HoldButton({
       if (!current || !round || current.roundId !== round.id) return;
       holdRef.current = null;
       setHold(null);
-      const amount =
-        releaseMs < round.wakeMs
-          ? amountFor(releaseMs - Math.max(current.pressMs, 0))
-          : 0;
-      setResult({ roundId: current.roundId, amount });
+      const caught = releaseMs >= round.wakeMs;
+      const amount = caught
+        ? 0
+        : amountFor(releaseMs - Math.max(current.pressMs, 0));
+      setResult({ roundId: current.roundId, amount, caught });
       if (amount > 0) {
         vibrate([40, 30, 40]);
         // 金額が大きいほど、たくさんの小判が飛び出す
@@ -79,7 +79,7 @@ function HoldButton({
           kind: "coin",
         });
       } else {
-        vibrate([400]);
+        vibrate(caught ? [500, 100, 500] : [60]);
       }
       await endBearHold(current.roundId, current.pressMs, releaseMs);
       await reload();
@@ -105,14 +105,14 @@ function HoldButton({
   if (!round || isRoundOver(round, now)) {
     return (
       <p className="oto-panel px-6 py-4 font-bold">
-        テレビのスタートの合図を待とう
+        {round ? "クマがまた寝るのを待とう…" : "テレビのスタートの合図を待とう"}
       </p>
     );
   }
   const take = takes.find((item) => item.seat === seat);
-  const amount =
-    result?.roundId === round.id ? result.amount : (take?.amount ?? null);
-  if (amount !== null) {
+  const shown = result?.roundId === round.id ? result : take;
+  if (shown && shown.amount !== null) {
+    const { amount, caught } = shown;
     return (
       <p
         role="status"
@@ -122,7 +122,19 @@ function HoldButton({
             : "border-zinc-500 bg-zinc-900 text-zinc-200"
         }`}
       >
-        {amount > 0 ? `💰 ${yen(amount)} ゲット!` : "😱 0円…"}
+        {caught ? (
+          <>
+            😱 捕まった!
+            <span className="block text-xl">全額うばわれた…</span>
+          </>
+        ) : amount > 0 ? (
+          `💰 ${yen(amount)} ゲット!`
+        ) : (
+          <>
+            0円…
+            <span className="block text-base">もっと長く押そう</span>
+          </>
+        )}
       </p>
     );
   }
@@ -201,6 +213,8 @@ function SeatList({ state, over }: { state: BearState; over: boolean }) {
         } else if (take?.amount) {
           text = `+${yen(take.amount)}`;
           color = "border-amber-200 bg-amber-300 text-red-950";
+        } else if (take?.amount === 0 && !take.caught) {
+          text = "0円";
         } else if (take) {
           text = "捕まった";
           color = "border-zinc-600 bg-zinc-900 text-zinc-300";
@@ -307,10 +321,11 @@ export function BearGame({
     round && phase === "countdown"
       ? Math.ceil((round.startAt - now) / 1000)
       : null;
-  // 起きた直後の結果を見せてから、演出に入る
-  const finished =
-    total >= GOAL_YEN &&
-    (!round || now >= round.startAt + round.wakeMs + RESULT_MS);
+  // 目標に届いた瞬間に成功。起きるのを待つと、その間に捕まって、奪われてしまうため
+  const finished = total >= GOAL_YEN;
+  const robbed = state.takes.some(({ caught }) => caught);
+  // 2回目からは、主催者がスタートを押さなくても、クマがまた寝て、次の回が始まる
+  const needsNext = isHost && round !== null && over && !finished;
   const playing = round !== null && !over;
 
   // 音は、テレビにつないだ主催者の画面だけで鳴らす
@@ -325,6 +340,25 @@ export function BearGame({
       return () => clearInterval(timer);
     }
   }, [isHost, playing, phase, count]);
+
+  useEffect(() => {
+    if (!needsNext) return;
+    const next = () =>
+      startBearRoundAction()
+        .then(reload)
+        .catch(() => {});
+    void next();
+    // 通信に失敗しても止まらないように、次の回が始まるまで、くり返し頼む
+    const timer = setInterval(next, 1500);
+    return () => clearInterval(timer);
+  }, [needsNext, reload]);
+
+  // ブラウザは、画面を押すまで音を出せない。開き直した後も、どこかを押せば鳴るようにする
+  useEffect(() => {
+    if (!isHost) return;
+    window.addEventListener("pointerdown", enableSound);
+    return () => window.removeEventListener("pointerdown", enableSound);
+  }, [isHost]);
 
   const previousTotal = useRef(total);
   useEffect(() => {
@@ -374,7 +408,9 @@ export function BearGame({
       {count !== null && <Shout key={count}>{count}</Shout>}
       {playing && phase === "awake" && (
         <div className="mt-auto pb-2">
-          <Shout>起きた!!</Shout>
+          <Shout key={String(robbed)}>
+            {robbed ? "全額うばわれた!!" : "起きた!!"}
+          </Shout>
         </div>
       )}
     </BearScene>
@@ -398,21 +434,26 @@ export function BearGame({
       <div className="flex flex-col items-center gap-3">
         {meter}
         <SeatList state={state} over={phase === "awake"} />
-        <button
-          type="button"
-          disabled={!over}
-          onClick={async () => {
-            enableSound();
-            await startBearRoundAction();
-            await reload();
-          }}
-          className={`${PRIMARY_BUTTON} ${over ? "oto-pulse" : ""}`}
-        >
-          スタート
-        </button>
+        {/* 押すのは最初の1回だけ。その後は、自動で次の回が始まる */}
+        {!round && (
+          <button
+            type="button"
+            onClick={async () => {
+              enableSound();
+              await startBearRoundAction();
+              await reload();
+            }}
+            className={`${PRIMARY_BUTTON} oto-pulse`}
+          >
+            スタート
+          </button>
+        )}
         <p className="text-sm">
           クマが起きる前に指を離せ。
-          <span className="block">起きたときに押していたら0円!</span>
+          <span className="block">
+            起きたときに押していたら、
+            <b className="text-amber-300">チームの全額</b>をうばわれる!
+          </span>
         </p>
       </div>
     </div>

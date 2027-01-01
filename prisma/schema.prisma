@@ -375,6 +375,8 @@ model Otoshidama2027BearTake {
   seat    String
   // 持ち帰れた金額(円)。起きるまで離さなければ 0
   amount  Int?
+  // 起きた瞬間に押していて、捕まったか。短く押しただけの 0 円と区別するために持つ
+  caught  Boolean @default(false)
 
   round Otoshidama2027BearRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
 
@@ -441,4 +443,15 @@ model Otoshidama2027QuizSolved {
   // 同じ問題の正解を、1人につき1つだけにする
   @@id([seat, questionNo])
   @@map("otoshidama2027_quiz_solved")
+}
+
+/// お年玉企画2027 の挑戦1と3(1人ずつ答える挑戦)で、正解した人(主催者がクリア扱いにした人も含む)
+model Otoshidama2027SeatClear {
+  challengeNo Int      @map("challenge_no")
+  seat        String
+  clearedAt   DateTime @default(now()) @map("cleared_at")
+
+  // 同じ挑戦の正解を、1人につき1つだけにする
+  @@id([challengeNo, seat])
+  @@map("otoshidama2027_seat_clears")
 }

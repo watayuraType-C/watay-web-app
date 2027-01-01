@@ -18,6 +18,8 @@ import { CHALLENGE5_NO, quizCounts } from "@/features/otoshidama2027/quiz";
 import { quizTitle } from "@/features/otoshidama2027/quiz-answers";
 import { getQuizSolved } from "@/features/otoshidama2027/quiz-repository";
 import { getClearedSet } from "@/features/otoshidama2027/repository";
+import { isPerSeat } from "@/features/otoshidama2027/seat-clears";
+import { getSeatClears } from "@/features/otoshidama2027/seat-clears-repository";
 import {
   HOST_ROLE,
   requireOtoshidamaRole,
@@ -71,6 +73,16 @@ export default async function ChallengePage({
   // 挑戦5を開いたときだけ、正解の記録を読む
   const solved = challenge.no === CHALLENGE5_NO ? await getQuizSolved() : null;
 
+  // 挑戦1と3を開いたときだけ、正解した人を読む
+  const seatClears = isPerSeat(challenge.no)
+    ? await getSeatClears(challenge.no)
+    : [];
+  const perSeat = {
+    isHost: role === HOST_ROLE,
+    isSolved: seatClears.includes(role),
+    solved: seatClears,
+  };
+
   const isBear = challenge.no === CHALLENGE2_NO;
   const isCompact = isBear || challenge.no === CHALLENGE6_NO;
   const isHost = role === HOST_ROLE;
@@ -104,14 +116,12 @@ export default async function ChallengePage({
           {/* 挑戦4の時計や、挑戦5のテレビの絵は1画面に収めたいので、あらすじは章の題名だけで見せる */}
           {!seats && !(solved && !isSeat(role)) && <Guide text={stage.lead} />}
           {status === "cleared" && (
-            <p role="status">
-              この挑戦はクリア済みです。もう一度挑戦できます。
-            </p>
+            <p role="status">この挑戦はクリア済みです。</p>
           )}
         </>
       )}
       {challenge.no === CHALLENGE1_NO ? (
-        <Challenge1 isHost={isHost} />
+        <Challenge1 {...perSeat} />
       ) : isBear ? (
         <BearGame
           initial={await getBearState()}
@@ -119,7 +129,7 @@ export default async function ChallengePage({
           isHost={isHost}
         />
       ) : challenge.no === CHALLENGE3_NO ? (
-        <Challenge3 isHost={isHost} />
+        <Challenge3 {...perSeat} />
       ) : seats ? (
         <>
           {isRoundCleared(seats) && (

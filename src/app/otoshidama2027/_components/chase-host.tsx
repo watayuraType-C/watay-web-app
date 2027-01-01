@@ -6,6 +6,7 @@
 import Image from "next/image";
 import { useState, useTransition } from "react";
 import {
+  CHASE_MS,
   type ChaseState,
   DEFAULT_LEVEL,
   type Level,
@@ -22,21 +23,19 @@ import { PRIMARY_BUTTON } from "./screen";
 function Lane({
   runner,
   ms,
-  durationMs,
   reload,
 }: {
   runner: Runner & { seat: Seat };
   ms: number;
-  durationMs: number;
   reload: () => Promise<void>;
 }) {
   const [pending, startTransition] = useTransition();
   const status = runnerStatus(runner);
   // クリア扱いはゴールに、アウトはぶつかった場所に置く
-  const at = status === "success" ? durationMs : (runner.endedMs ?? ms);
-  const progress = Math.min(Math.max(at / durationMs, 0), 1);
+  const at = status === "success" ? CHASE_MS : (runner.endedMs ?? ms);
+  const progress = Math.min(Math.max(at / CHASE_MS, 0), 1);
   // 走り切る時間を過ぎても結果が届かないときは、スマホの通信などを確かめてもらう
-  const silent = status === "running" && ms > durationMs + 4000;
+  const silent = status === "running" && ms > CHASE_MS + 4000;
   const label = {
     running: silent ? "応答なし" : "追跡中",
     success: "成功!",
@@ -169,13 +168,7 @@ export function ChaseHost({
         <div className="relative w-full">
           <ul className="flex flex-col gap-3">
             {runners.map((runner) => (
-              <Lane
-                key={runner.seat}
-                runner={runner}
-                ms={ms}
-                durationMs={LEVELS[run.level].durationMs}
-                reload={reload}
-              />
+              <Lane key={runner.seat} runner={runner} ms={ms} reload={reload} />
             ))}
           </ul>
           {ms < 0 && (
@@ -216,6 +209,9 @@ export function ChaseHost({
             className="rounded-full border border-amber-200/60 px-4 py-2 aria-pressed:bg-amber-300 aria-pressed:font-bold aria-pressed:text-red-950"
           >
             {LEVELS[key].label}
+            <span className="ml-1 text-xs">
+              障害物{LEVELS[key].obstacles}個
+            </span>
           </button>
         ))}
       </div>

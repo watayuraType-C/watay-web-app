@@ -16,6 +16,7 @@ import { answerChallenge3, getAllHints, openHint } from "../actions";
 import { burstFrom, vibrate } from "./effects";
 import { RankingBoard } from "./ranking-board";
 import { PRIMARY_BUTTON, SUB_BUTTON } from "./screen";
+import { SeatResults, SolvedCard } from "./seat-answers";
 import { WrongAnswer } from "./wrong-answer";
 
 /** 入力欄の見た目。小さい文字だと、iPhone が入力時に画面を拡大するので、大きめにする。 */
@@ -112,8 +113,18 @@ function HostHints() {
   );
 }
 
-/** ランキングと、ヒント(役割で出し分ける)、回答欄を表示する。 */
-export function Challenge3({ isHost }: { isHost: boolean }) {
+/** ランキングと、ヒント(役割で出し分ける)、回答欄(主催者には3人の結果)を表示する。 */
+export function Challenge3({
+  isHost,
+  isSolved,
+  solved,
+}: {
+  isHost: boolean;
+  /** 自分が正解済みか。 */
+  isSolved: boolean;
+  /** 正解した人の席。 */
+  solved: readonly string[];
+}) {
   const [answer, setAnswer] = useState("");
   const [state, action, pending] = useActionState(answerChallenge3, {
     wrong: false,
@@ -123,25 +134,37 @@ export function Challenge3({ isHost }: { isHost: boolean }) {
     <div className="flex w-full max-w-3xl flex-col items-center gap-6">
       <RankingBoard />
       {isHost ? <HostHints /> : <PinForm />}
-      <form action={action} className="flex w-full flex-col items-center gap-3">
-        <label htmlFor="answer" className="oto-display text-2xl text-amber-200">
-          回答
-        </label>
-        <input
-          id="answer"
-          name="answer"
-          autoComplete="off"
-          maxLength={20}
-          required
-          value={answer}
-          onChange={(event) => setAnswer(event.target.value)}
-          className={`${INPUT} max-w-xs`}
-        />
-        <button type="submit" disabled={pending} className={PRIMARY_BUTTON}>
-          回答する
-        </button>
-        <WrongAnswer attempt={state} />
-      </form>
+      {isHost ? (
+        <SeatResults no={3} solved={solved} />
+      ) : isSolved ? (
+        <SolvedCard solved={solved} />
+      ) : (
+        <form
+          action={action}
+          className="flex w-full flex-col items-center gap-3"
+        >
+          <label
+            htmlFor="answer"
+            className="oto-display text-2xl text-amber-200"
+          >
+            回答
+          </label>
+          <input
+            id="answer"
+            name="answer"
+            autoComplete="off"
+            maxLength={20}
+            required
+            value={answer}
+            onChange={(event) => setAnswer(event.target.value)}
+            className={`${INPUT} max-w-xs`}
+          />
+          <button type="submit" disabled={pending} className={PRIMARY_BUTTON}>
+            回答する
+          </button>
+          <WrongAnswer attempt={state} />
+        </form>
+      )}
     </div>
   );
 }
