@@ -15,7 +15,7 @@ import { MapCelebration } from "../_components/celebration";
 import { Guide } from "../_components/guide";
 import { JourneyMap } from "../_components/journey-map";
 import { ResetButton } from "../_components/reset-button";
-import { PRIMARY_BUTTON, Screen } from "../_components/screen";
+import { PRIMARY_BUTTON, Screen, SUB_BUTTON } from "../_components/screen";
 
 /** 手に入れたアイテムの棚。まだのものは「?」にして、集める楽しみを出す。 */
 function Items({ cleared }: { cleared: ReadonlySet<number> }) {
@@ -76,6 +76,11 @@ export default async function MapPage() {
           className={`${PRIMARY_BUTTON} oto-pulse`}
         >
           エンディングへ
+        </Link>
+      )}
+      {allCleared && (
+        <Link href="/otoshidama2027/replay" className={SUB_BUTTON}>
+          もう一度遊ぶ(1人用)
         </Link>
       )}
       {isHost && <ResetButton />}
