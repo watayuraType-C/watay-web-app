@@ -4,7 +4,7 @@
  */
 
 /** 導入動画のID。 */
-export const INTRO_VIDEO_ID: string = "OTTeLnL34sQ";
+export const INTRO_VIDEO_ID: string = "Gou41DegiOE";
 
 /** エンディング動画のID。 */
 export const ENDING_VIDEO_ID: string = "kUH1fLTShko";
