@@ -4,21 +4,41 @@
  */
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import type { Hint } from "@/features/otoshidama2027/challenge3";
 import { answerChallenge3, getAllHints, openHint } from "../actions";
+import { burstFrom, vibrate } from "./effects";
 import { RankingBoard } from "./ranking-board";
-import { PRIMARY_BUTTON } from "./screen";
+import { PRIMARY_BUTTON, SUB_BUTTON } from "./screen";
+import { WrongAnswer } from "./wrong-answer";
 
 /** 入力欄の見た目。小さい文字だと、iPhone が入力時に画面を拡大するので、大きめにする。 */
 const INPUT =
-  "w-full rounded-xl border-2 border-amber-200 bg-white px-4 py-3 text-center text-xl text-red-950";
+  "w-full rounded-xl border-4 border-amber-300 bg-white px-4 py-3 text-center text-2xl font-bold text-red-950 shadow-lg focus:ring-4 focus:ring-amber-200 focus:outline-none";
 
-/** ヒントを順位ごとに表示する。 */
+/** ヒントを順位ごとに表示する。出た瞬間に、金の粒をはじけさせる。 */
 function HintCard({ hint }: { hint: Hint }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    vibrate([40, 40, 120]);
+    burstFrom(ref.current, { count: 50, kind: "mix" });
+  }, []);
+
   return (
-    <p className="rounded-xl bg-amber-50 px-4 py-3 text-red-950">
-      <span className="block text-sm font-bold">{hint.rank}位のヒント</span>
+    <p
+      ref={ref}
+      className="oto-washi animate-[bear-pop_0.45s_ease-out] px-6 py-4"
+    >
+      <span className="oto-display block text-base text-red-700">
+        {hint.rank}位のヒント
+      </span>
       <span className="text-lg font-bold">{hint.text}</span>
     </p>
   );
@@ -34,8 +54,13 @@ function PinForm() {
 
   if (state.hint) return <HintCard hint={state.hint} />;
   return (
-    <form action={action} className="flex w-full flex-col items-center gap-2">
-      <label htmlFor="pin">ヒントの暗証番号</label>
+    <form
+      action={action}
+      className="oto-panel flex w-full max-w-sm flex-col items-center gap-3 px-5 py-5"
+    >
+      <label htmlFor="pin" className="oto-display text-lg text-amber-200">
+        🔒 ヒントの暗証番号
+      </label>
       <input
         id="pin"
         name="pin"
@@ -50,7 +75,7 @@ function PinForm() {
       <button
         type="submit"
         disabled={pending}
-        className="rounded-full border border-amber-200 px-5 py-2 font-bold disabled:opacity-60"
+        className="rounded-full border-2 border-amber-200 bg-red-700 px-6 py-2 font-bold disabled:opacity-60"
       >
         ヒントを見る
       </button>
@@ -76,11 +101,13 @@ function HostHints() {
           }
           startTransition(async () => setHints(await getAllHints()));
         }}
-        className="rounded-full border border-amber-200/60 px-4 py-2 text-sm disabled:opacity-60"
+        className={SUB_BUTTON}
       >
         {hints ? "ヒントを隠す" : "ヒントを全部見る(主催者用)"}
       </button>
-      {hints?.map((hint) => <HintCard key={hint.rank} hint={hint} />)}
+      {hints?.map((hint) => (
+        <HintCard key={hint.rank} hint={hint} />
+      ))}
     </div>
   );
 }
@@ -97,7 +124,7 @@ export function Challenge3({ isHost }: { isHost: boolean }) {
       <RankingBoard />
       {isHost ? <HostHints /> : <PinForm />}
       <form action={action} className="flex w-full flex-col items-center gap-3">
-        <label htmlFor="answer" className="text-xl font-bold">
+        <label htmlFor="answer" className="oto-display text-2xl text-amber-200">
           回答
         </label>
         <input
@@ -113,7 +140,7 @@ export function Challenge3({ isHost }: { isHost: boolean }) {
         <button type="submit" disabled={pending} className={PRIMARY_BUTTON}>
           回答する
         </button>
-        {state.wrong && <p role="alert">ちがうみたい。もう一度考えよう</p>}
+        <WrongAnswer attempt={state} />
       </form>
     </div>
   );

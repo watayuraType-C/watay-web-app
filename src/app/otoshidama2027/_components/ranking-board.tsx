@@ -64,13 +64,16 @@ function HiddenWord({
         i + 1 === numbered.position ? (
           <span
             key={i}
-            className="flex size-9 shrink-0 sm:size-8 items-center justify-center rounded-full bg-amber-300 text-xl font-black text-neutral-900"
+            className="flex size-9 shrink-0 sm:size-8 items-center justify-center rounded-full bg-amber-300 text-xl font-black text-neutral-900 shadow-[0_0_14px_4px_rgb(252_211_77/0.8)]"
           >
             {/* 丸の中に数字だけを置く(丸数字の文字は、小さくて読みにくいため) */}
             {"①②③".indexOf(numbered.mark) + 1}
           </span>
         ) : (
-          <span key={i} className="size-9 shrink-0 sm:size-8 rounded-full border-4 border-white" />
+          <span
+            key={i}
+            className="size-9 shrink-0 sm:size-8 rounded-full border-4 border-white"
+          />
         ),
       )}
     </span>
@@ -80,8 +83,8 @@ function HiddenWord({
 /** ランキング全体を表示する。上位3つは、狭い画面では縦に、広い画面では横に並べる。 */
 export function RankingBoard() {
   return (
-    <section className="w-full rounded-3xl bg-amber-50 p-4 text-neutral-800 shadow-xl shadow-black/30 sm:p-6">
-      <h2 className="text-lg font-black sm:text-2xl">
+    <section className="oto-washi w-full p-4 sm:p-6">
+      <h2 className="oto-display text-lg sm:text-2xl">
         中高生が選ぶ
         <span className="block text-3xl text-rose-600 sm:ml-2 sm:inline sm:text-4xl">
           2026年の流行語
@@ -92,10 +95,21 @@ export function RankingBoard() {
         {TOP_RANKS.map((item) => (
           <li
             key={item.rank}
-            className={`overflow-hidden rounded-2xl border-4 bg-white ${item.frame}`}
+            // 4〜6位のあと、3位、2位、1位の順に現れて、期待を高める
+            className={`oto-in overflow-hidden rounded-2xl border-4 bg-white ${item.frame} ${
+              item.rank === 1 ? "shadow-[0_0_30px_6px_rgb(244_63_94/0.5)]" : ""
+            }`}
+            style={{ ["--i" as string]: 24 - item.rank * 5 }}
           >
             <p className={`py-1 text-xl font-black text-white ${item.band}`}>
-              {item.rank === 1 && <span aria-hidden="true">👑 </span>}
+              {item.rank === 1 && (
+                <span
+                  aria-hidden="true"
+                  className="inline-block animate-[oto-bob_0.9s_ease-in-out_infinite]"
+                >
+                  👑
+                </span>
+              )}
               {item.rank}位
             </p>
             <div className="flex flex-col gap-2 p-3">
@@ -113,7 +127,8 @@ export function RankingBoard() {
         {LOWER_RANKS.map((item) => (
           <li
             key={item.rank}
-            className="rounded-xl border-2 border-emerald-300 bg-white px-1 py-2"
+            className="oto-in rounded-xl border-2 border-emerald-300 bg-white px-1 py-2"
+            style={{ ["--i" as string]: 7 - item.rank }}
           >
             <p className="text-xs font-black text-emerald-600">{item.rank}位</p>
             <p className="font-black">{item.word}</p>

@@ -47,8 +47,24 @@ function Lane({
     <li className="flex items-center gap-3">
       <span className="w-16 font-bold">{runner.seat}</span>
       <div
-        className={`relative h-20 flex-1 overflow-hidden rounded-2xl border-b-8 border-white/30 ${status === "failed" ? "bg-zinc-800" : status === "success" ? "bg-emerald-800" : "bg-black/40"}`}
+        className={`relative h-20 flex-1 overflow-hidden rounded-2xl border-4 sm:h-28 ${status === "failed" ? "border-zinc-500 grayscale" : status === "success" ? "border-emerald-300 shadow-[0_0_30px_6px_rgb(52_211_153/0.7)]" : "border-amber-300/60"}`}
       >
+        {/* 同じ道路を左右反転して並べ、走っている間だけ流す */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-y-0 left-0 flex w-[200%] animate-[oto-marquee_5s_linear_infinite]"
+          style={{
+            animationPlayState:
+              status === "running" && ms > 0 && !silent ? "running" : "paused",
+          }}
+        >
+          {[0, 1, 2, 3].map((i) => (
+            <span
+              key={i}
+              className={`h-full w-1/4 bg-[url(/otoshidama2027/chase-road.webp)] bg-cover bg-bottom ${i % 2 ? "-scale-x-100" : ""}`}
+            />
+          ))}
+        </div>
         <Image
           src="/otoshidama2027/chase-hero.webp"
           alt=""
@@ -56,7 +72,7 @@ function Lane({
           height={700}
           unoptimized
           loading="eager"
-          className={`absolute bottom-0 h-16 w-auto transition-[left] duration-100 ${status === "failed" ? "rotate-45 grayscale" : ""}`}
+          className={`absolute bottom-0 h-16 w-auto sm:h-24 transition-[left] duration-100 ${status === "failed" ? "rotate-45 grayscale" : ""}`}
           style={{ left: `${progress * 76}%` }}
         />
         <Image
@@ -66,10 +82,15 @@ function Lane({
           height={700}
           unoptimized
           loading="eager"
-          className="absolute right-0 bottom-0 h-16 w-auto"
+          className="absolute right-0 bottom-0 h-16 w-auto animate-[oto-bob_0.5s_ease-in-out_infinite] sm:h-24"
         />
       </div>
-      <span className="w-24 text-xl font-black">{label}</span>
+      <span
+        key={label}
+        className={`oto-display w-24 animate-[bear-pop_0.4s_ease-out] text-lg sm:text-xl ${status === "success" ? "text-emerald-300" : status === "failed" ? "text-red-300" : ""}`}
+      >
+        {label}
+      </span>
       <button
         type="button"
         disabled={pending || status === "success"}
@@ -79,7 +100,7 @@ function Lane({
             await reload();
           })
         }
-        className="rounded-full border border-white/60 px-3 py-2 text-xs disabled:opacity-30"
+        className="rounded-full border border-white/60 bg-black/50 px-3 py-2 text-xs disabled:opacity-30"
       >
         クリア扱い
       </button>
@@ -121,9 +142,29 @@ export function ChaseHost({
 
   return (
     <div className="flex w-full max-w-5xl flex-col items-center gap-4">
-      <p className="text-2xl font-black">
-        ジャンプで障害物をよけて、3人全員がクマに追いつけ!
+      <p className="oto-display text-xl sm:text-3xl">
+        <span className="oto-gold">3人全員で、クマに追いつけ!</span>
       </p>
+      {!run && (
+        <div className="relative aspect-[21/9] w-full max-w-4xl overflow-hidden rounded-2xl border-4 border-amber-300 bg-[url(/otoshidama2027/chase-road.webp)] bg-cover bg-bottom shadow-2xl shadow-black/60">
+          <div
+            aria-hidden="true"
+            className="oto-speed absolute inset-0 opacity-30"
+          />
+          {(["hero", "bear"] as const).map((name) => (
+            <Image
+              key={name}
+              src={`/otoshidama2027/chase-${name}.webp`}
+              alt={name === "hero" ? "追跡サイドカーに乗る3人" : "逃げるクマ"}
+              width={800}
+              height={675}
+              unoptimized
+              loading="eager"
+              className={`absolute bottom-3 h-[78%] w-auto animate-[oto-bob_0.4s_ease-in-out_infinite] ${name === "hero" ? "left-[6%]" : "right-[6%]"}`}
+            />
+          ))}
+        </div>
+      )}
       {run && (
         <div className="relative w-full">
           <ul className="flex flex-col gap-3">
@@ -145,7 +186,7 @@ export function ChaseHost({
         </div>
       )}
       {someoneFailed && (
-        <p role="status" className="text-2xl font-black text-amber-300">
+        <p role="status" className="oto-display text-2xl text-amber-300">
           アウトが出た! 全員でやり直し
         </p>
       )}

@@ -9,6 +9,7 @@ import {
   type Level,
   LEVELS,
   makeCourse,
+  passedCount,
   runnerStatus,
   travelled,
 } from "./chase";
@@ -53,6 +54,16 @@ describe("コース", () => {
       hit ||= isHit("normal", course, [], ms);
     }
     expect(hit).toBe(true);
+  });
+});
+
+describe("跳び越えた数", () => {
+  it("最初は0で、走り切ると全部になる", () => {
+    const course = makeCourse("abc", "easy");
+    expect(passedCount("easy", course, 0)).toBe(0);
+    expect(passedCount("easy", course, LEVELS.easy.durationMs)).toBe(
+      course.length,
+    );
   });
 });
 

@@ -12,6 +12,7 @@ import {
   VISIBLE_MS,
 } from "@/features/otoshidama2027/timer";
 import { startTimer, stopTimer } from "../actions";
+import { celebrate, vibrate } from "./effects";
 import { PRIMARY_BUTTON } from "./screen";
 
 /**
@@ -87,6 +88,15 @@ export function TimerPlayer({ state }: { state: SeatState }) {
   const stoppedMs = state.stoppedMs ?? result;
   const status = seatStatus({ ...state, stoppedMs });
   const finished = status === "success" || status === "failed";
+  const isSuccess = status === "success";
+  /** 数字が隠れて、自分の感覚だけで数える時間。 */
+  const hidden = running && elapsed >= VISIBLE_MS;
+
+  useEffect(() => {
+    if (!finished) return;
+    vibrate(isSuccess ? [60, 40, 60, 40, 200] : [400]);
+    if (isSuccess) return celebrate(1500);
+  }, [finished, isSuccess]);
 
   let clock = formatSeconds(0);
   if (stoppedMs !== null) clock = formatSeconds(stoppedMs);
@@ -95,9 +105,9 @@ export function TimerPlayer({ state }: { state: SeatState }) {
   }
 
   return (
-    <div className="flex w-full flex-col items-center gap-6">
-      <p className="text-2xl font-bold">
-        <span className="text-5xl font-black text-amber-300">
+    <div className="flex w-full flex-col items-center gap-4">
+      <p className="oto-display text-2xl">
+        <span className="oto-gold inline-block px-1 text-6xl">
           {state.targetSec}
         </span>
         秒ぴったりで止めろ!
@@ -105,12 +115,39 @@ export function TimerPlayer({ state }: { state: SeatState }) {
       <p className="text-sm">
         誤差 ±{formatSeconds(state.toleranceMs)}秒まで。挑戦は1回だけ
       </p>
-      <p className="w-full max-w-xs rounded-3xl bg-black/50 py-8 font-mono text-6xl font-black tabular-nums">
-        {clock}
-      </p>
+      <div className="relative flex size-52 items-center justify-center">
+        {/* 時限ロックの輪。測っている間だけ、回って光る */}
+        <span
+          aria-hidden="true"
+          className={`absolute inset-0 rounded-full border-[12px] border-dashed ${
+            isSuccess
+              ? "border-emerald-300 shadow-[0_0_70px_16px_rgb(52_211_153/0.8)]"
+              : status === "failed"
+                ? "border-zinc-500"
+                : running
+                  ? "animate-[oto-spin_3s_linear_infinite] border-red-400 shadow-[0_0_60px_12px_rgb(248_113_113/0.7)]"
+                  : "border-amber-300 shadow-[0_0_40px_6px_rgb(252_211_77/0.5)]"
+          }`}
+        />
+        <span className="absolute inset-4 rounded-full border-4 border-white/20 bg-gradient-to-b from-slate-800 to-black" />
+        <span
+          className={`relative font-mono text-4xl font-black tabular-nums [text-shadow:0_0_18px_currentColor] ${
+            hidden ? "animate-pulse text-red-300" : "text-amber-200"
+          }`}
+        >
+          {clock}
+        </span>
+      </div>
       {finished ? (
-        <p role="status" className="text-3xl font-black">
-          {status === "success" ? "成功!" : "失敗…"}
+        <p
+          role="status"
+          className={`oto-display text-5xl ${
+            isSuccess
+              ? "animate-[oto-stamp_0.5s_ease-in_both] rounded-xl border-4 border-emerald-200 bg-emerald-600 px-6 py-2"
+              : "animate-[bear-shake_0.25s_linear_2] text-zinc-300"
+          }`}
+        >
+          {isSuccess ? "解除成功!" : "失敗…"}
         </p>
       ) : (
         <button
@@ -122,13 +159,17 @@ export function TimerPlayer({ state }: { state: SeatState }) {
             if (event.detail === 0) press(event.timeStamp);
           }}
           disabled={!running && state.startedAt !== null}
-          className={`${PRIMARY_BUTTON} touch-manipulation py-8 select-none disabled:opacity-60`}
+          className={`${PRIMARY_BUTTON} touch-manipulation py-7 text-3xl select-none ${running ? "" : "oto-pulse"}`}
         >
           {running ? "ストップ" : "スタート"}
         </button>
       )}
       {sendFailed && result !== null && (
-        <button type="button" onClick={() => send(result)} className="underline">
+        <button
+          type="button"
+          onClick={() => send(result)}
+          className="underline"
+        >
           結果を送れませんでした。もう一度送る
         </button>
       )}

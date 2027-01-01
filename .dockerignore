@@ -7,4 +7,5 @@ src/generated
 Dockerfile
 docker-compose.yml
 README.md
-.claudepublic/otoshidama2027/*.mp4
+.claude
+public/otoshidama2027/*.mp4

@@ -1,97 +1,84 @@
 /**
- * map の画面(`/otoshidama2027/map`)。進み具合と、次に挑戦する場所を表示する。
+ * map の画面(`/otoshidama2027/map`)。追跡の道のり、手に入れたアイテム、次に行く場所を表示する。
  */
 import Link from "next/link";
-import {
-  CHALLENGES,
-  challengeStatus,
-  isAllCleared,
-  type ChallengeStatus,
-} from "@/features/otoshidama2027/challenges";
+import { CHALLENGES, isAllCleared } from "@/features/otoshidama2027/challenges";
 import { getClearedSet } from "@/features/otoshidama2027/repository";
 import {
   HOST_ROLE,
   requireOtoshidamaRole,
 } from "@/features/otoshidama2027/require-user";
+import { guideMessage, STAGES } from "@/features/otoshidama2027/story";
 import { AutoRefresh } from "../_components/auto-refresh";
+import type { Sky } from "../_components/backdrop";
+import { MapCelebration } from "../_components/celebration";
+import { Guide } from "../_components/guide";
+import { JourneyMap } from "../_components/journey-map";
 import { ResetButton } from "../_components/reset-button";
 import { PRIMARY_BUTTON, Screen } from "../_components/screen";
 
-/** 状態ごとの、印と説明と見た目。遠くのテレビでも見分けられるように、色と文字の両方を変える。 */
-const STATUS_STYLES: Record<
-  ChallengeStatus,
-  { mark: string; label: string; className: string }
-> = {
-  cleared: {
-    mark: "✓",
-    label: "クリア!",
-    className: "bg-amber-300 text-red-950",
-  },
-  open: {
-    mark: "▶",
-    label: "挑戦できます",
-    className: "bg-white text-red-900 ring-4 ring-amber-300",
-  },
-  locked: {
-    mark: "🔒",
-    label: "まだ開きません",
-    className: "bg-black/30 text-amber-50/60",
-  },
-};
+/** 手に入れたアイテムの棚。まだのものは「?」にして、集める楽しみを出す。 */
+function Items({ cleared }: { cleared: ReadonlySet<number> }) {
+  return (
+    <ul aria-label="手に入れたアイテム" className="flex gap-2 sm:gap-4">
+      {STAGES.map(({ no, item }) => {
+        const has = cleared.has(no);
+        return (
+          <li
+            key={no}
+            title={has ? item.name : "まだ見つかっていません"}
+            className={`flex size-14 items-center justify-center rounded-xl border-2 text-3xl sm:size-16 ${
+              has
+                ? "border-amber-200 bg-gradient-to-b from-amber-200 to-amber-500 shadow-[0_0_18px_rgb(252_211_77/0.7)]"
+                : "border-dashed border-slate-400/60 bg-black/40 text-slate-400"
+            }`}
+          >
+            <span aria-hidden="true">{has ? item.icon : "?"}</span>
+            <span className="sr-only">{has ? item.name : "未入手"}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
-/** 5つの挑戦を順に並べて表示する。開いている挑戦とクリア済みの挑戦は、押して入れる。 */
+/** 追跡の道のりを表示する。 */
 export default async function MapPage() {
   const role = await requireOtoshidamaRole();
   const cleared = await getClearedSet();
+  const allCleared = isAllCleared(cleared);
+  const isHost = role === HOST_ROLE;
 
   return (
-    <Screen>
+    <Screen sky={allCleared ? "sunrise" : (Math.min(cleared.size, 4) as Sky)}>
       <AutoRefresh />
-      <h1 className="text-3xl font-black text-amber-300">お年玉への道</h1>
-      <p className="text-sm">
-        クリア {cleared.size} / {CHALLENGES.length}(あなたの役割: {role})
-      </p>
-      <ol className="flex w-full max-w-md flex-col gap-4">
-        {CHALLENGES.map((challenge) => {
-          const status = challengeStatus(challenge.no, cleared);
-          const { mark, label, className } = STATUS_STYLES[status];
-          const card = (
-            <span
-              className={`flex items-center gap-4 rounded-2xl px-5 py-4 text-left ${className}`}
-            >
-              <span aria-hidden className="w-8 text-center text-2xl font-black">
-                {mark}
-              </span>
-              <span>
-                <span className="block text-lg font-bold">
-                  {challenge.no}. {challenge.title}
-                </span>
-                <span className="block text-sm">{label}</span>
-              </span>
-            </span>
-          );
-          return (
-            <li key={challenge.no}>
-              {status === "locked" ? (
-                card
-              ) : (
-                <Link
-                  href={`/otoshidama2027/challenge/${challenge.no}`}
-                  className="block"
-                >
-                  {card}
-                </Link>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-      {isAllCleared(cleared) && (
-        <Link href="/otoshidama2027/ending" className={PRIMARY_BUTTON}>
+      <MapCelebration
+        cleared={[...cleared].sort((a, b) => a - b)}
+        isHost={isHost}
+      />
+      <h1 className="text-4xl sm:text-5xl">
+        <span className="oto-gold">お年玉への道</span>
+      </h1>
+      <Guide text={guideMessage(cleared.size)} />
+      <JourneyMap cleared={cleared} />
+      <div className="oto-panel flex flex-col items-center gap-2 px-5 py-4">
+        <p className="font-bold">
+          手に入れたもの {cleared.size} / {CHALLENGES.length}
+          <span className="ml-3 text-sm text-amber-200">
+            あなたの役割: {role}
+          </span>
+        </p>
+        <Items cleared={cleared} />
+      </div>
+      {allCleared && (
+        <Link
+          href="/otoshidama2027/ending"
+          className={`${PRIMARY_BUTTON} oto-pulse`}
+        >
           エンディングへ
         </Link>
       )}
-      {role === HOST_ROLE && <ResetButton />}
+      {isHost && <ResetButton />}
     </Screen>
   );
 }

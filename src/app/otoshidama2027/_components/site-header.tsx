@@ -13,7 +13,10 @@ function PochiBukuro() {
     <svg viewBox="0 0 32 40" aria-hidden="true" className="h-9 w-auto shrink-0">
       <rect x="1" y="1" width="30" height="38" rx="4" fill="#dc2626" />
       {/* 袋の折り返し */}
-      <path d="M1 5a4 4 0 0 1 4-4h22a4 4 0 0 1 4 4v5L16 17 1 10Z" fill="#fca5a5" />
+      <path
+        d="M1 5a4 4 0 0 1 4-4h22a4 4 0 0 1 4 4v5L16 17 1 10Z"
+        fill="#fca5a5"
+      />
       <circle cx="16" cy="26" r="9" fill="#fcd34d" />
       <text
         x="16"
@@ -35,8 +38,8 @@ export function SiteHeader() {
 
   return (
     // ノッチ(切り欠き)を避ける余白つき
-    <header className="border-b border-amber-300/40 bg-red-950/85 pt-[env(safe-area-inset-top)] text-amber-50 shadow-lg shadow-black/30">
-      <div className="mx-auto flex h-14 w-full max-w-3xl items-center justify-between gap-2 px-3">
+    <header className="relative z-30 border-b-2 border-amber-400 bg-gradient-to-r from-[#3a0711] via-[#7a101c] to-[#3a0711] pt-[env(safe-area-inset-top)] text-amber-50 shadow-lg shadow-black/50">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 px-3">
         <Link
           href="/otoshidama2027"
           aria-label="お年玉企画2027のトップへ"
@@ -45,7 +48,7 @@ export function SiteHeader() {
           <PochiBukuro />
           <span className="leading-none font-black">
             <span className="block text-sm text-amber-50">お年玉企画</span>
-            <span className="block text-xl tracking-widest text-amber-300">
+            <span className="oto-display block text-xl tracking-widest text-amber-300">
               2027
             </span>
           </span>
