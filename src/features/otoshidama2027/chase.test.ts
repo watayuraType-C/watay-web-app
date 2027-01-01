@@ -1,4 +1,4 @@
-/** 挑戦5のルール(chase.ts)のテスト。 */
+/** 挑戦6のルール(chase.ts)のテスト。 */
 import { describe, expect, it } from "vitest";
 import {
   addJump,

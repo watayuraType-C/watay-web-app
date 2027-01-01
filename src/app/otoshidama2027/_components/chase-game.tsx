@@ -1,5 +1,5 @@
 /**
- * 挑戦5(悪いクマを追え)の画面。参加者はジャンプして走り、主催者の画面(テレビ)は3人の様子と音を出す。
+ * 挑戦6(悪いクマを追え)の画面。参加者はジャンプして走り、主催者の画面(テレビ)は3人の様子と音を出す。
  */
 "use client";
 
@@ -7,7 +7,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
-  CHALLENGE5_NO,
+  CHALLENGE6_NO,
   type ChaseState,
   isRunCleared,
   runnerStatus,
@@ -30,7 +30,7 @@ function Captured({ isHost }: { isHost: boolean }) {
     if (isHost) play("fanfare");
     vibrate([100, 60, 100, 60, 400]);
     // ここで祝うので、後で map に戻ったときに、同じお祝いを繰り返さない
-    markCelebrated(CHALLENGE5_NO);
+    markCelebrated(CHALLENGE6_NO);
     const stop = celebrate(8000);
     const timer = setTimeout(() => setReturned(true), 4500);
     return () => {
@@ -77,7 +77,7 @@ function Captured({ isHost }: { isHost: boolean }) {
   );
 }
 
-/** 挑戦5の画面全体。`seat` が無い人(主催者)は、テレビに映す画面になる。 */
+/** 挑戦6の画面全体。`seat` が無い人(主催者)は、テレビに映す画面になる。 */
 export function ChaseGame({
   initial,
   seat,

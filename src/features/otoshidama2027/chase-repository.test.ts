@@ -1,6 +1,6 @@
 /**
- * 挑戦5の状態の読み書き(chase-repository.ts)のテスト。実際の PostgreSQL を使う。
- * テーブル全体を消すため、手元のDBの挑戦5の状態は、テストのたびにリセットされる。
+ * 挑戦6の状態の読み書き(chase-repository.ts)のテスト。実際の PostgreSQL を使う。
+ * テーブル全体を消すため、手元のDBの挑戦6の状態は、テストのたびにリセットされる。
  */
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/prisma";

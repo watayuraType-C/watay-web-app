@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import {
   type BearState,
   COUNTDOWN_MS,
+  GOAL_YEN,
   isRoundOver,
   makeSchedule,
   takeAmount,
@@ -73,6 +74,23 @@ export async function endHold(
   await prisma.otoshidama2027BearTake.updateMany({
     where: { seat, roundId, amount: null },
     data: { amount: takeAmount(pressMs, releaseMs, round.wakeMs) },
+  });
+}
+
+/**
+ * 合計を、目標の金額にする(主催者のクリア扱い)。足りない分を持ち帰った、終わった回を1つ足す。
+ * 合計が目標に届くので、画面では、いつもの結末(クマが逃げる場面)が始まる。
+ */
+export async function fillBearGoal(): Promise<void> {
+  const { total } = await getBearState();
+  if (total >= GOAL_YEN) return;
+  await prisma.otoshidama2027BearRound.create({
+    data: {
+      // 結果を見せる時間も過ぎた回にして、結末をすぐ始める
+      startAt: new Date(Date.now() - 60_000),
+      ...makeSchedule(Math.random),
+      takes: { create: { seat: "host", amount: GOAL_YEN - total } },
+    },
   });
 }
 

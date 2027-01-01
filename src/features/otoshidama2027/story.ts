@@ -59,6 +59,15 @@ export const STAGES: readonly Stage[] = [
   },
   {
     no: 5,
+    chapter: "第五章",
+    place: "夢の中の美術館",
+    lead: "サイドカーで走り出すと、いつのまにか不思議な夢の中へ…。6枚の絵が表すアニメを見破れば、クマの逃げ道が見えてくる!",
+    item: { icon: "🧭", name: "クマの逃走ルート" },
+    clearText: "6枚の絵がつながって、クマの逃走ルートが浮かび上がった!",
+    picture: "quiz-5",
+  },
+  {
+    no: 6,
     chapter: "最終章",
     place: "夜明け前の道路",
     lead: "逃げるクマのバイクが見えた! 障害物を跳び越えて、夜が明ける前に追いつけ!",
@@ -76,20 +85,22 @@ export function guideMessage(clearedCount: number): string {
       "地図が手に入りましたね。クマのアジトへ、しのび込みましょう。静かに、ですよ…。",
       "クマが落としたスマホです。開けば、次の行き先が分かるかもしれません。",
       "ガレージの鍵です! 中のバイクがあれば、クマに追いつけますよ。",
-      "サイドカーの準備ができました。夜明けまで、あと少し。最後の追跡です!",
+      "サイドカーが動きましたね! …おや、急に眠気が。夢の中の美術館に、クマの逃げ道が隠されているようです。",
+      "逃走ルートが分かりました。夜明けまで、あと少し。最後の追跡です!",
     ][clearedCount] ??
     "お年玉を取り返しましたね! もうすぐ初日の出です。じっちゃんのところへ帰りましょう。"
   );
 }
 
 /**
- * まだお祝いを見せていない挑戦のうち、一番新しい番号を返す。なければ null。
- * 途中から開いた端末で、お祝いが何度も続かないように、1つだけにする。
+ * 一番新しくクリアした挑戦のお祝いを、まだ見せていなければ、その番号を返す。見せていれば null。
+ * 先の挑戦まで進んだ後で、前の挑戦のお祝いが遅れて出ないように、一番新しいものだけを調べる。
  */
 export function newestUncelebrated(
   cleared: readonly number[],
   celebrated: readonly number[],
 ): number | null {
-  const fresh = cleared.filter((no) => !celebrated.includes(no));
-  return fresh.length > 0 ? Math.max(...fresh) : null;
+  if (cleared.length === 0) return null;
+  const newest = Math.max(...cleared);
+  return celebrated.includes(newest) ? null : newest;
 }

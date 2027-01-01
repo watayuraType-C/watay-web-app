@@ -1,12 +1,12 @@
 /**
- * 挑戦の画面(`/otoshidama2027/challenge/1`〜`5`)。
+ * 挑戦の画面(`/otoshidama2027/challenge/1`〜`6`)。
  * 番号ごとに、中身の部品を切り替える。
  */
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { CHALLENGE2_NO } from "@/features/otoshidama2027/bear";
 import { getBearState } from "@/features/otoshidama2027/bear-repository";
-import { CHALLENGE5_NO } from "@/features/otoshidama2027/chase";
+import { CHALLENGE6_NO } from "@/features/otoshidama2027/chase";
 import { getChaseState } from "@/features/otoshidama2027/chase-repository";
 import { CHALLENGE1_NO } from "@/features/otoshidama2027/challenge1";
 import { CHALLENGE3_NO } from "@/features/otoshidama2027/challenge3";
@@ -14,6 +14,9 @@ import {
   challengeStatus,
   findChallenge,
 } from "@/features/otoshidama2027/challenges";
+import { CHALLENGE5_NO, quizCounts } from "@/features/otoshidama2027/quiz";
+import { quizTitle } from "@/features/otoshidama2027/quiz-answers";
+import { getQuizSolved } from "@/features/otoshidama2027/quiz-repository";
 import { getClearedSet } from "@/features/otoshidama2027/repository";
 import {
   HOST_ROLE,
@@ -37,6 +40,9 @@ import { Challenge1 } from "../../_components/challenge1";
 import { Challenge3 } from "../../_components/challenge3";
 import { ChapterCard } from "../../_components/chapter-card";
 import { ChaseGame } from "../../_components/chase-game";
+import { ForceClearButton } from "../../_components/force-clear-button";
+import { QuizHost } from "../../_components/quiz-host";
+import { QuizPlayer } from "../../_components/quiz-player";
 import { TimerHost } from "../../_components/timer-host";
 import { TimerPlayer } from "../../_components/timer-player";
 import { Guide } from "../../_components/guide";
@@ -62,17 +68,20 @@ export default async function ChallengePage({
     ? seats?.find((state) => state.seat === role)
     : undefined;
 
+  // 挑戦5を開いたときだけ、正解の記録を読む
+  const solved = challenge.no === CHALLENGE5_NO ? await getQuizSolved() : null;
+
   const isBear = challenge.no === CHALLENGE2_NO;
-  const isCompact = isBear || challenge.no === CHALLENGE5_NO;
+  const isCompact = isBear || challenge.no === CHALLENGE6_NO;
   const isHost = role === HOST_ROLE;
   const stage = STAGES[challenge.no - 1];
 
   return (
-    // 挑戦2と5は、ボタンや舞台をスクロールせずに見せたいので、見出しを省いて余白を詰める
+    // 挑戦2と6は、ボタンや舞台をスクロールせずに見せたいので、見出しを省いて余白を詰める
     <Screen compact={isCompact} sky={(challenge.no - 1) as Sky}>
       <AutoRefresh />
       <ChapterCard stage={stage} title={challenge.title} />
-      {/* 挑戦2と5には、逃げられる場面や捕まえる場面があるので、そちらで祝う */}
+      {/* 挑戦2と6には、逃げられる場面や捕まえる場面があるので、そちらで祝う */}
       {!isCompact && (
         <ClearWatcher
           no={challenge.no}
@@ -92,8 +101,8 @@ export default async function ChallengePage({
               <span className="oto-gold">{challenge.title}</span>
             </h1>
           </div>
-          {/* 挑戦4は、時計とボタンを1画面に収めたいので、あらすじは章の題名だけで見せる */}
-          {!seats && <Guide text={stage.lead} />}
+          {/* 挑戦4の時計や、挑戦5のテレビの絵は1画面に収めたいので、あらすじは章の題名だけで見せる */}
+          {!seats && !(solved && !isSeat(role)) && <Guide text={stage.lead} />}
           {status === "cleared" && (
             <p role="status">
               この挑戦はクリア済みです。もう一度挑戦できます。
@@ -125,13 +134,28 @@ export default async function ChallengePage({
             <TimerHost seats={seats} nextDifficulty={await getDifficulty()} />
           )}
         </>
-      ) : challenge.no === CHALLENGE5_NO ? (
+      ) : solved ? (
+        isSeat(role) ? (
+          <QuizPlayer
+            // 題名は、本人が正解した問題の分だけをブラウザに送る
+            solved={solved
+              .filter((item) => item.seat === role)
+              .map(({ questionNo }) => ({
+                no: questionNo,
+                title: quizTitle(questionNo),
+              }))}
+          />
+        ) : (
+          <QuizHost counts={quizCounts(solved)} isHost={isHost} />
+        )
+      ) : challenge.no === CHALLENGE6_NO ? (
         <ChaseGame
           initial={await getChaseState()}
           seat={isSeat(role) ? role : null}
           isHost={isHost}
         />
       ) : null}
+      {isHost && status === "open" && <ForceClearButton no={challenge.no} />}
       <Link href="/otoshidama2027/map" className="underline">
         map へ戻る
       </Link>

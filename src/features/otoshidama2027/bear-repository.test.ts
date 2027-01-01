@@ -4,9 +4,11 @@
  */
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/prisma";
+import { GOAL_YEN, isRoundOver } from "./bear";
 import {
   beginHold,
   endHold,
+  fillBearGoal,
   getBearState,
   resetBear,
   startBearRound,
@@ -37,5 +39,16 @@ describe("挑戦2の回", () => {
     await endHold("user1", id, 0, 3000);
     await endHold("user1", id, 0, 3900);
     expect((await getBearState()).total).toBe(400);
+  });
+
+  it("クリア扱いにすると、途中の金額からでも、ちょうど目標になる", async () => {
+    await startBearRound();
+    const { round } = await getBearState();
+    await endHold("user1", round!.id, 0, 3000);
+    await fillBearGoal();
+    await fillBearGoal();
+    const state = await getBearState();
+    expect(state.total).toBe(GOAL_YEN);
+    expect(isRoundOver(state.round, state.serverNow)).toBe(true);
   });
 });

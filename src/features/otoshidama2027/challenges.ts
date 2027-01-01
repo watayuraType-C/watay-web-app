@@ -16,7 +16,8 @@ export const CHALLENGES: readonly Challenge[] = [
   { no: 2, title: "クマから取り返せ" },
   { no: 3, title: "2026年の流行語" },
   { no: 4, title: "ジャストタイムストップ" },
-  { no: 5, title: "悪いクマを追え" },
+  { no: 5, title: "超抽象アニメ美術館" },
+  { no: 6, title: "悪いクマを追え" },
 ];
 
 /** map に表示する、挑戦の状態。`locked` は、前の挑戦がまだなので入れない。 */

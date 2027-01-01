@@ -1,5 +1,5 @@
 /**
- * 挑戦5の画面が短い間隔で呼ぶ、状態取得API。距離を、すぐ画面に反映するために使う。
+ * 挑戦6の画面が短い間隔で呼ぶ、状態取得API。距離を、すぐ画面に反映するために使う。
  */
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";

@@ -27,7 +27,7 @@ function Items({ cleared }: { cleared: ReadonlySet<number> }) {
           <li
             key={no}
             title={has ? item.name : "まだ見つかっていません"}
-            className={`flex size-14 items-center justify-center rounded-xl border-2 text-3xl sm:size-16 ${
+            className={`flex size-11 items-center justify-center rounded-xl border-2 text-2xl sm:size-16 sm:text-3xl ${
               has
                 ? "border-amber-200 bg-gradient-to-b from-amber-200 to-amber-500 shadow-[0_0_18px_rgb(252_211_77/0.7)]"
                 : "border-dashed border-slate-400/60 bg-black/40 text-slate-400"
@@ -50,7 +50,7 @@ export default async function MapPage() {
   const isHost = role === HOST_ROLE;
 
   return (
-    <Screen sky={allCleared ? "sunrise" : (Math.min(cleared.size, 4) as Sky)}>
+    <Screen sky={allCleared ? "sunrise" : (Math.min(cleared.size, 5) as Sky)}>
       <AutoRefresh />
       <MapCelebration
         cleared={[...cleared].sort((a, b) => a - b)}
