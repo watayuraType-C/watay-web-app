@@ -27,7 +27,7 @@ describe("canReplay", () => {
 describe("1人で遊ぶクマ", () => {
   /** 起きる時刻が真ん中(8秒)になる乱数。 */
   const random = () => 0.5;
-  const game = startSoloBear(0, random);
+  const game = startSoloBear("easy", 0, random);
   const wakeAt = COUNTDOWN_MS + game.round.wakeMs;
 
   it("始まる前は押せず、起きる前に離すと持ち帰れる。1回の回に1度だけ", () => {
@@ -56,6 +56,7 @@ describe("1人で遊ぶクマ", () => {
     const next = advanceSoloBear(before, wakeAt + RESULT_MS, random);
     expect(next.round.id).toBe(2);
     expect(next.total).toBe(800);
+    expect(next.round.level).toBe("easy");
   });
 
   it("目標に届いたら、次の回は始まらない", () => {

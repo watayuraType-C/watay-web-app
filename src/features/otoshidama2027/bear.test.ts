@@ -2,23 +2,35 @@
 import { describe, expect, it } from "vitest";
 import {
   amountFor,
+  type BearLevel,
+  type BearRound,
   isRoundOver,
   makeSchedule,
   phaseAt,
   takeAmount,
 } from "./bear";
 
-const round = { id: 1, startAt: 1000, wakeMs: 5000, peeksMs: [2000] };
+const round: BearRound = {
+  id: 1,
+  startAt: 1000,
+  wakeMs: 5000,
+  peeksMs: [2000],
+  level: "easy",
+};
 
 describe("金額", () => {
   it("長く押すほど速く増え、100円単位にする", () => {
-    expect([0, 1000, 4000, 8000].map(amountFor)).toEqual([0, 0, 800, 3200]);
+    const amounts = (level: BearLevel) =>
+      [0, 1000, 4000, 6000, 8000].map((ms) => amountFor(ms, level));
+    expect(amounts("easy")).toEqual([0, 0, 800, 1800, 3200]);
+    expect(amounts("normal")).toEqual([0, 0, 400, 1000, 1900]);
+    expect(amounts("hard")).toEqual([0, 0, 300, 700, 1200]);
   });
 
   it("起きる前に離さなければ 0。開始前の分は数えない", () => {
-    expect(takeAmount(0, 4000, 5000)).toBe(800);
-    expect(takeAmount(-3000, 4000, 5000)).toBe(800);
-    expect(takeAmount(0, 5000, 5000)).toBe(0);
+    expect(takeAmount(0, 4000, round)).toBe(800);
+    expect(takeAmount(-3000, 4000, round)).toBe(800);
+    expect(takeAmount(0, 5000, round)).toBe(0);
   });
 });
 

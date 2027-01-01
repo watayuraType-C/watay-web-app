@@ -20,6 +20,7 @@ import { Shout } from "../../_components/bear-scene";
 import { enableSound, play } from "../../_components/bear-sounds";
 import { ChaseStage } from "../../_components/chase-stage";
 import { burstFrom, celebrate, vibrate } from "../../_components/effects";
+import { LevelPicker } from "../../_components/level-picker";
 import { PRIMARY_BUTTON } from "../../_components/screen";
 
 /** 当たりを調べる刻み(ミリ秒)。画面の描き替えより細かくして、すり抜けを防ぐ。 */
@@ -45,7 +46,7 @@ function SoloRun({ run, onRetry }: { run: Run; onRetry: () => void }) {
       const now = performance.now() - run.startAt;
       // 画面が止まっていた間の分も順に調べて、障害物を飛ばせないようにする
       for (; checked <= Math.min(now, CHASE_MS); checked += STEP_MS) {
-        if (isHit(course, jumps.current, checked)) {
+        if (isHit(run.level, course, jumps.current, checked)) {
           setMs(checked);
           setHeight(heightAt(jumps.current, checked));
           setResult("failed");
@@ -92,10 +93,11 @@ function SoloRun({ run, onRetry }: { run: Run; onRetry: () => void }) {
       className="flex w-full max-w-md touch-none flex-col items-center gap-3 select-none"
     >
       <ChaseStage
+        level={run.level}
         course={course}
         ms={shownMs}
         height={height}
-        passed={passedCount(course, shownMs)}
+        passed={passedCount(run.level, course, shownMs)}
         crashed={result === "failed"}
       >
         {ms < 0 && (
@@ -143,23 +145,18 @@ export function SoloChase() {
   if (run) return <SoloRun key={run.id} run={run} onRetry={start} />;
   return (
     <div className="flex w-full max-w-md flex-col items-center gap-5">
-      <ChaseStage course={[]} ms={0} height={0} passed={0} crashed={false} />
+      <ChaseStage
+        level={level}
+        course={[]}
+        ms={0}
+        height={0}
+        passed={0}
+        crashed={false}
+      />
       <p className="font-bold">
         タップでジャンプ。45秒走り切ればクマに追いつく!
       </p>
-      <div className="flex flex-wrap justify-center gap-2 text-sm">
-        {(Object.keys(LEVELS) as Level[]).map((key) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={key === level}
-            onClick={() => setLevel(key)}
-            className="rounded-full border border-amber-200/60 px-4 py-2 aria-pressed:bg-amber-300 aria-pressed:font-bold aria-pressed:text-red-950"
-          >
-            {LEVELS[key].label}
-          </button>
-        ))}
-      </div>
+      <LevelPicker levels={LEVELS} value={level} onChange={setLevel} />
       <button type="button" onClick={start} className={PRIMARY_BUTTON}>
         スタート
       </button>

@@ -73,7 +73,7 @@ export function ChaseRunner({
       const until = Math.min(now, CHASE_MS);
       // 画面が止まっていた間の分も順に調べて、障害物を飛ばせないようにする
       for (; checked <= until; checked += STEP_MS) {
-        if (isHit(course, jumps.current, checked)) {
+        if (isHit(level, course, jumps.current, checked)) {
           setMs(checked);
           setHeight(heightAt(jumps.current, checked));
           setResult({ ms: Math.round(checked), finished: false });
@@ -90,7 +90,7 @@ export function ChaseRunner({
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [over, toServer, startAt, course]);
+  }, [over, toServer, startAt, level, course]);
 
   // 結果が出た瞬間に、手応えを返す
   useEffect(() => {
@@ -138,10 +138,11 @@ export function ChaseRunner({
       className="flex w-full touch-none flex-col items-center gap-3 select-none"
     >
       <ChaseStage
+        level={level}
         course={course}
         ms={shownMs}
         height={height}
-        passed={passedCount(course, shownMs)}
+        passed={passedCount(level, course, shownMs)}
         crashed={status === "failed"}
       >
         {ms < 0 && !over && (

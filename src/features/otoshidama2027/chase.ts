@@ -15,23 +15,20 @@ export const CHASE_COUNTDOWN_MS = 3000;
 export const CHASE_MS = 45_000;
 
 /**
- * 速さ(1秒に進む長さ)の、走り始めと、走り終わり。どの難易度でも同じ。
- * 後半ほど速くなるのがはっきり分かるように、差を大きくしている。
+ * 難易度。`speed` は、走り始めと走り終わりの速さ(1秒に進む長さ)、`obstacles` は障害物の数。
+ * 障害物は45個くらいが上限。これより増やすと、着地してから次に跳ぶ間がなくなる。
  */
-const SPEED = { from: 50, to: 140 } as const;
-
-/** 難易度。走り切るまでに来る、障害物の数だけを変える。 */
 export const LEVELS = {
-  normal: { label: "ふつう", obstacles: 25 },
-  hard: { label: "むずかしい", obstacles: 32 },
-  oni: { label: "鬼", obstacles: 40 },
+  normal: { label: "ふつう", speed: [70, 150], obstacles: 30 },
+  hard: { label: "むずかしい", speed: [85, 165], obstacles: 38 },
+  oni: { label: "鬼", speed: [100, 180], obstacles: 45 },
 } as const;
 
 /** 難易度のキー。 */
 export type Level = keyof typeof LEVELS;
 
 /** 最初に選ばれている難易度。 */
-export const DEFAULT_LEVEL: Level = "normal";
+export const DEFAULT_LEVEL: Level = "hard";
 
 /**
  * 障害物の種類。画像 `chase-<種類>.webp` を使う。
@@ -46,7 +43,7 @@ export const PLAYER_X = 18;
 const HIT_HALF_WIDTH = 8;
 
 /** 1回のジャンプで、空中にいる時間。 */
-export const JUMP_MS = 700;
+export const JUMP_MS = 600;
 
 /** 着地の直前に押しても無視されないように、次のジャンプを予約できる時間。 */
 const BUFFER_MS = 150;
@@ -58,10 +55,11 @@ const CLEAR_HEIGHT = 0.35;
 export type Obstacle = { at: number; kind: (typeof OBSTACLE_KINDS)[number] };
 
 /** 走り始めから `ms` 後までに進んだ長さ。走るほど速くなる。 */
-export function travelled(ms: number): number {
+export function travelled(level: Level, ms: number): number {
+  const [from, to] = LEVELS[level].speed;
   const seconds = ms / 1000;
-  const acceleration = (SPEED.to - SPEED.from) / (CHASE_MS / 1000);
-  return SPEED.from * seconds + (acceleration * seconds * seconds) / 2;
+  const acceleration = (to - from) / (CHASE_MS / 1000);
+  return from * seconds + (acceleration * seconds * seconds) / 2;
 }
 
 /** 文字列から、毎回同じ順番の乱数(0以上1未満)を作る。 */
@@ -101,7 +99,7 @@ export function makeCourse(runId: string, level: Level): Obstacle[] {
   return [0, ...gaps].map((gap) => {
     ms += gap * scale;
     const kind = OBSTACLE_KINDS[Math.floor(random() * OBSTACLE_KINDS.length)];
-    return { at: travelled(ms), kind };
+    return { at: travelled(level, ms), kind };
   });
 }
 
@@ -124,18 +122,23 @@ export function heightAt(jumps: readonly number[], ms: number): number {
 
 /** `ms` の時点で、障害物にぶつかっているかを返す。 */
 export function isHit(
+  level: Level,
   course: readonly Obstacle[],
   jumps: readonly number[],
   ms: number,
 ): boolean {
   if (heightAt(jumps, ms) >= CLEAR_HEIGHT) return false;
-  const position = travelled(ms);
+  const position = travelled(level, ms);
   return course.some(({ at }) => Math.abs(at - position) < HIT_HALF_WIDTH);
 }
 
 /** `ms` の時点で、跳び越え終わった障害物の数を返す。 */
-export function passedCount(course: readonly Obstacle[], ms: number): number {
-  const position = travelled(ms);
+export function passedCount(
+  level: Level,
+  course: readonly Obstacle[],
+  ms: number,
+): number {
+  const position = travelled(level, ms);
   return course.filter(({ at }) => at + HIT_HALF_WIDTH < position).length;
 }
 

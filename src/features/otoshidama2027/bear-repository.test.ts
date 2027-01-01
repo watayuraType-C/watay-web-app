@@ -22,14 +22,14 @@ afterAll(async () => {
 
 describe("挑戦2の回", () => {
   it("回が終わるまで、次の回は作らない", async () => {
-    await startBearRound();
+    await startBearRound("easy");
     const first = (await getBearState()).round;
-    await startBearRound();
+    await startBearRound("easy");
     expect((await getBearState()).round?.id).toBe(first?.id);
   });
 
   it("持ち帰った金額は、1回だけ記録して合計する", async () => {
-    await startBearRound();
+    await startBearRound("easy");
     const id = (await getBearState()).round!.id;
     await beginHold("user1", id);
     expect((await getBearState()).takes).toEqual([
@@ -42,7 +42,7 @@ describe("挑戦2の回", () => {
   });
 
   it("クリア扱いにすると、途中の金額からでも、ちょうど目標になる", async () => {
-    await startBearRound();
+    await startBearRound("easy");
     const { round } = await getBearState();
     await endHold("user1", round!.id, 0, 3000);
     await fillBearGoal();
@@ -67,22 +67,22 @@ describe("挑戦2の回", () => {
   }
 
   it("捕まると、前の回と、同じ回の仲間の分も含めて0円になり、次の回から貯め直せる", async () => {
-    await startBearRound();
+    await startBearRound("easy");
     await play("user1", 3000);
     await finishRound();
-    await startBearRound();
+    await startBearRound("easy");
     await play("user2", 3000);
     expect((await getBearState()).total).toBe(800);
     await play("user1", 20_000);
     expect((await getBearState()).total).toBe(0);
     await finishRound();
-    await startBearRound();
+    await startBearRound("easy");
     await play("user1", 3000);
     expect((await getBearState()).total).toBe(400);
   });
 
   it("短く押して0円だったときは、捕まったことにしない", async () => {
-    await startBearRound();
+    await startBearRound("easy");
     await play("user1", 3000);
     await play("user2", 500);
     const state = await getBearState();
@@ -91,7 +91,7 @@ describe("挑戦2の回", () => {
   });
 
   it("目標に届いた後は、捕まっても奪われず、次の回も始まらない", async () => {
-    await startBearRound();
+    await startBearRound("easy");
     const { round } = await getBearState();
     await beginHold("user1", round!.id);
     await prisma.otoshidama2027BearTake.create({
@@ -99,14 +99,25 @@ describe("挑戦2の回", () => {
     });
     await endHold("user1", round!.id, 0, 20_000);
     await finishRound();
-    await startBearRound();
+    await startBearRound("easy");
     const state = await getBearState();
     expect(state.total).toBe(GOAL_YEN);
     expect(state.round?.id).toBe(round!.id);
   });
 
   it("同時に何度呼ばれても、次の回は1つしか増えない", async () => {
-    await Promise.all([1, 2, 3, 4].map(startBearRound));
+    await Promise.all([1, 2, 3, 4].map(() => startBearRound("easy")));
     expect(await prisma.otoshidama2027BearRound.count()).toBe(1);
+  });
+
+  it("難易度は回ごとに変えられ、それまでに貯めた金額は残る", async () => {
+    await startBearRound("easy");
+    await play("user1", 3900);
+    await finishRound();
+    await startBearRound("hard");
+    expect((await getBearState()).round?.level).toBe("hard");
+    await play("user1", 3900);
+    // やさしいで700円、むずかしいで300円
+    expect((await getBearState()).total).toBe(1000);
   });
 });
