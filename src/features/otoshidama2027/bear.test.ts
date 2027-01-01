@@ -30,8 +30,8 @@ describe("クマの様子", () => {
   });
 
   it("起きて少し経つまで、次の回は始められない", () => {
-    expect(isRoundOver(round, 6500)).toBe(false);
-    expect(isRoundOver(round, 8000)).toBe(true);
+    expect(isRoundOver(round, 8500)).toBe(false);
+    expect(isRoundOver(round, 9000)).toBe(true);
     expect(isRoundOver(null, 0)).toBe(true);
   });
 });

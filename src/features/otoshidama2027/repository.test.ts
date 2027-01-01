@@ -4,11 +4,22 @@
  */
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/prisma";
+import {
+  getSeatClears,
+  recordSeatClears,
+  resetSeatClears,
+} from "./seat-clears-repository";
 import { getClearedSet, recordClear, resetClears } from "./repository";
 
-beforeEach(resetClears);
-afterAll(async () => {
+/** 全員のクリアと、1人ずつの正解を、すべて消す。 */
+async function reset() {
   await resetClears();
+  await resetSeatClears();
+}
+
+beforeEach(reset);
+afterAll(async () => {
+  await reset();
   await prisma.$disconnect();
 });
 
@@ -39,5 +50,20 @@ describe("recordClear", () => {
     await recordClear(1);
     await resetClears();
     expect(await getClearedSet()).toEqual(new Set());
+  });
+});
+
+// 同じクリアの記録を使うので、別のファイルに分けると、同時に動いて消し合ってしまう
+describe("recordSeatClears", () => {
+  it("3人とも正解して、はじめてクリアになる", async () => {
+    await recordSeatClears(1, ["user1"]);
+    await recordSeatClears(1, ["user1"]);
+    await recordSeatClears(1, ["user3"]);
+    expect(await getSeatClears(1)).toEqual(["user1", "user3"]);
+    expect((await getClearedSet()).has(1)).toBe(false);
+    await recordSeatClears(1, ["user2"]);
+    expect((await getClearedSet()).has(1)).toBe(true);
+    // 別の挑戦の記録とは、混ざらない
+    expect(await getSeatClears(3)).toEqual([]);
   });
 });

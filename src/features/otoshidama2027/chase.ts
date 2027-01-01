@@ -11,29 +11,17 @@ export const CHALLENGE6_NO = 6;
 /** 開始ボタンから、走り始めるまでの時間(3、2、1を見せる)。 */
 export const CHASE_COUNTDOWN_MS = 3000;
 
-/**
- * 難易度。走り切る時間、速さ(1秒に進む長さ。走るほど速くなる)、
- * 障害物が来る間隔(ミリ秒)の幅を変える。
- */
+/** 走り切るまでの時間。どの難易度でも同じ。 */
+export const CHASE_MS = 45_000;
+
+/** 速さ(1秒に進む長さ)の、走り始めと、走り終わり。どの難易度でも同じ。 */
+const SPEED = { from: 50, to: 95 } as const;
+
+/** 難易度。走り切るまでに来る、障害物の数だけを変える。 */
 export const LEVELS = {
-  easy: {
-    label: "やさしい",
-    durationMs: 18_000,
-    speed: [45, 65],
-    gap: [1600, 2200],
-  },
-  normal: {
-    label: "ふつう",
-    durationMs: 25_000,
-    speed: [50, 85],
-    gap: [1300, 1900],
-  },
-  hard: {
-    label: "むずかしい",
-    durationMs: 35_000,
-    speed: [55, 100],
-    gap: [1050, 1700],
-  },
+  normal: { label: "ふつう", obstacles: 25 },
+  hard: { label: "むずかしい", obstacles: 32 },
+  oni: { label: "鬼", obstacles: 40 },
 } as const;
 
 /** 難易度のキー。 */
@@ -42,8 +30,11 @@ export type Level = keyof typeof LEVELS;
 /** 最初に選ばれている難易度。 */
 export const DEFAULT_LEVEL: Level = "normal";
 
-/** 障害物の種類。画像 `chase-<種類>.webp` を使う。 */
-export const OBSTACLE_KINDS = ["banana", "cone", "rock", "pochi"] as const;
+/**
+ * 障害物の種類。画像 `chase-<種類>.webp` を使う。
+ * お年玉は「取ってはいけない」と勘違いさせるので、障害物にしない。
+ */
+export const OBSTACLE_KINDS = ["banana", "cone", "rock"] as const;
 
 /** 追いかけるバイクの、中心の位置(左端からの長さ)。 */
 export const PLAYER_X = 18;
@@ -63,12 +54,11 @@ const CLEAR_HEIGHT = 0.35;
 /** 1つの障害物。`at` は走り始めからの長さ。 */
 export type Obstacle = { at: number; kind: (typeof OBSTACLE_KINDS)[number] };
 
-/** 走り始めから `ms` 後までに進んだ長さ。 */
-export function travelled(level: Level, ms: number): number {
-  const { durationMs, speed } = LEVELS[level];
+/** 走り始めから `ms` 後までに進んだ長さ。走るほど速くなる。 */
+export function travelled(ms: number): number {
   const seconds = ms / 1000;
-  const acceleration = (speed[1] - speed[0]) / (durationMs / 1000);
-  return speed[0] * seconds + (acceleration * seconds * seconds) / 2;
+  const acceleration = (SPEED.to - SPEED.from) / (CHASE_MS / 1000);
+  return SPEED.from * seconds + (acceleration * seconds * seconds) / 2;
 }
 
 /** 文字列から、毎回同じ順番の乱数(0以上1未満)を作る。 */
@@ -85,23 +75,31 @@ function seededRandom(seed: string): () => number {
   };
 }
 
+/** 最初と最後の障害物が来る時刻。走り始めに構える時間と、ゴール前の余裕を残す。 */
+const COURSE_MS = { from: 2500, to: CHASE_MS - 1200 } as const;
+
+/** 間隔のばらつき。0.5 なら、一番長い間隔が、一番短い間隔の1.5倍まで。 */
+const GAP_SPREAD = 0.5;
+
 /**
  * 障害物の並びを作る。回のIDから決めるので、3人のスマホで同じ並びになる。
  * 長さではなく「何秒後に来るか」で間隔を決めて、速くなっても跳び直す時間が残るようにする。
  */
 export function makeCourse(runId: string, level: Level): Obstacle[] {
   const random = seededRandom(runId);
-  const { durationMs, gap } = LEVELS[level];
-  const course: Obstacle[] = [];
-  for (
-    let ms = 2500;
-    ms < durationMs - 1200;
-    ms += gap[0] + random() * (gap[1] - gap[0])
-  ) {
+  const gaps = Array.from(
+    { length: LEVELS[level].obstacles - 1 },
+    () => 1 + random() * GAP_SPREAD,
+  );
+  // ばらつかせた間隔を、全体の時間にぴったり収まるように伸び縮みさせて、数を必ず同じにする
+  const scale =
+    (COURSE_MS.to - COURSE_MS.from) / gaps.reduce((sum, gap) => sum + gap, 0);
+  let ms: number = COURSE_MS.from;
+  return [0, ...gaps].map((gap) => {
+    ms += gap * scale;
     const kind = OBSTACLE_KINDS[Math.floor(random() * OBSTACLE_KINDS.length)];
-    course.push({ at: travelled(level, ms), kind });
-  }
-  return course;
+    return { at: travelled(ms), kind };
+  });
 }
 
 /** ジャンプを足した一覧を返す。空中で押した分は、着地の直前だけ予約にする。 */
@@ -123,23 +121,18 @@ export function heightAt(jumps: readonly number[], ms: number): number {
 
 /** `ms` の時点で、障害物にぶつかっているかを返す。 */
 export function isHit(
-  level: Level,
   course: readonly Obstacle[],
   jumps: readonly number[],
   ms: number,
 ): boolean {
   if (heightAt(jumps, ms) >= CLEAR_HEIGHT) return false;
-  const position = travelled(level, ms);
+  const position = travelled(ms);
   return course.some(({ at }) => Math.abs(at - position) < HIT_HALF_WIDTH);
 }
 
 /** `ms` の時点で、跳び越え終わった障害物の数を返す。 */
-export function passedCount(
-  level: Level,
-  course: readonly Obstacle[],
-  ms: number,
-): number {
-  const position = travelled(level, ms);
+export function passedCount(course: readonly Obstacle[], ms: number): number {
+  const position = travelled(ms);
   return course.filter(({ at }) => at + HIT_HALF_WIDTH < position).length;
 }
 

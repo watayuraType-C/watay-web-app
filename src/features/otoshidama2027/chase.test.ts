@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addJump,
+  CHASE_MS,
   heightAt,
   isHit,
   isRunCleared,
@@ -19,14 +20,14 @@ function canClear(runId: string, level: Level): boolean {
   const course = makeCourse(runId, level);
   let jumps: number[] = [];
   let next = 0;
-  for (let ms = 0; ms < LEVELS[level].durationMs; ms += 10) {
+  for (let ms = 0; ms < CHASE_MS; ms += 10) {
     const obstacle = course[next];
     // 重なる少し前に跳ぶ(20は、重なりの幅より広い)
-    if (obstacle && obstacle.at - travelled(level, ms) < 18) {
+    if (obstacle && obstacle.at - travelled(ms) < 18) {
       jumps = addJump(jumps, ms);
       next += 1;
     }
-    if (isHit(level, course, jumps, ms)) return false;
+    if (isHit(course, jumps, ms)) return false;
   }
   return true;
 }
@@ -47,11 +48,24 @@ describe("コース", () => {
     }
   });
 
+  it("障害物の数は、難易度ごとにいつも同じで、跳び直せる間隔が空く", () => {
+    for (const level of Object.keys(LEVELS) as Level[]) {
+      for (let i = 0; i < 50; i++) {
+        const course = makeCourse(`run-${i}`, level);
+        expect(course).toHaveLength(LEVELS[level].obstacles);
+        for (const [n, { at }] of course.slice(1).entries()) {
+          // 一番速いときの速さ(1秒に95)で割ると、間隔の時間の最小値になる
+          expect(((at - course[n].at) / 95) * 1000).toBeGreaterThan(400);
+        }
+      }
+    }
+  });
+
   it("跳ばないと、ぶつかる", () => {
     const course = makeCourse("abc", "normal");
     let hit = false;
     for (let ms = 0; ms < 5000; ms += 10) {
-      hit ||= isHit("normal", course, [], ms);
+      hit ||= isHit(course, [], ms);
     }
     expect(hit).toBe(true);
   });
@@ -59,11 +73,9 @@ describe("コース", () => {
 
 describe("跳び越えた数", () => {
   it("最初は0で、走り切ると全部になる", () => {
-    const course = makeCourse("abc", "easy");
-    expect(passedCount("easy", course, 0)).toBe(0);
-    expect(passedCount("easy", course, LEVELS.easy.durationMs)).toBe(
-      course.length,
-    );
+    const course = makeCourse("abc", "oni");
+    expect(passedCount(course, 0)).toBe(0);
+    expect(passedCount(course, CHASE_MS)).toBe(course.length);
   });
 });
 

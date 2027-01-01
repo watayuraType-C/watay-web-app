@@ -6,10 +6,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   addJump,
+  CHASE_MS,
   heightAt,
   isHit,
   type Level,
-  LEVELS,
   makeCourse,
   passedCount,
   type Runner,
@@ -44,7 +44,6 @@ export function ChaseRunner({
   toServer: (time: number) => number;
 }) {
   const course = useMemo(() => makeCourse(runId, level), [runId, level]);
-  const { durationMs } = LEVELS[level];
   const stage = useRef<HTMLDivElement>(null);
   /** 走り始めの時刻を、この端末の時計(performance.now)で表したもの。 */
   const origin = useRef<number | null>(null);
@@ -71,10 +70,10 @@ export function ChaseRunner({
         origin.current = startAt - offset;
       }
       const now = performance.now() - origin.current;
-      const until = Math.min(now, durationMs);
+      const until = Math.min(now, CHASE_MS);
       // 画面が止まっていた間の分も順に調べて、障害物を飛ばせないようにする
       for (; checked <= until; checked += STEP_MS) {
-        if (isHit(level, course, jumps.current, checked)) {
+        if (isHit(course, jumps.current, checked)) {
           setMs(checked);
           setHeight(heightAt(jumps.current, checked));
           setResult({ ms: Math.round(checked), finished: false });
@@ -84,14 +83,14 @@ export function ChaseRunner({
       }
       setMs(now);
       setHeight(heightAt(jumps.current, now));
-      if (now >= durationMs) {
-        setResult({ ms: durationMs, finished: true });
+      if (now >= CHASE_MS) {
+        setResult({ ms: CHASE_MS, finished: true });
         cancelAnimationFrame(frame);
       }
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [over, toServer, startAt, durationMs, level, course]);
+  }, [over, toServer, startAt, course]);
 
   // 結果が出た瞬間に、手応えを返す
   useEffect(() => {
@@ -139,11 +138,10 @@ export function ChaseRunner({
       className="flex w-full touch-none flex-col items-center gap-3 select-none"
     >
       <ChaseStage
-        level={level}
         course={course}
         ms={shownMs}
         height={height}
-        passed={passedCount(level, course, shownMs)}
+        passed={passedCount(course, shownMs)}
         crashed={status === "failed"}
       >
         {ms < 0 && !over && (

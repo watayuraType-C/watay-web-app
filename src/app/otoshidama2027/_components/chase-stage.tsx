@@ -4,8 +4,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import {
-  type Level,
-  LEVELS,
+  CHASE_MS,
   type Obstacle,
   PLAYER_X,
   travelled,
@@ -56,7 +55,6 @@ function Sprite({
 
 /** 走り始めから `ms` 後の舞台を表示する。`height` はジャンプの高さ(0〜1)。 */
 export function ChaseStage({
-  level,
   course,
   ms,
   height,
@@ -64,7 +62,6 @@ export function ChaseStage({
   crashed,
   children,
 }: {
-  level: Level;
   course: Obstacle[];
   ms: number;
   height: number;
@@ -73,8 +70,8 @@ export function ChaseStage({
   crashed: boolean;
   children?: ReactNode;
 }) {
-  const position = travelled(level, ms);
-  const progress = Math.min(ms / LEVELS[level].durationMs, 1);
+  const position = travelled(ms);
+  const progress = Math.min(ms / CHASE_MS, 1);
   const scroll = position % (ROAD_WIDTH * 2);
 
   return (

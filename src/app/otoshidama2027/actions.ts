@@ -63,6 +63,14 @@ import {
   resetClears,
 } from "@/features/otoshidama2027/repository";
 import {
+  isPerSeat,
+  PER_SEAT_CHALLENGES,
+} from "@/features/otoshidama2027/seat-clears";
+import {
+  recordSeatClears,
+  resetSeatClears,
+} from "@/features/otoshidama2027/seat-clears-repository";
+import {
   HOST_ROLE,
   requireOtoshidamaRole,
 } from "@/features/otoshidama2027/require-user";
@@ -89,39 +97,60 @@ import {
 /** 画面から送られた文字(回答や暗証番号)の検査。長すぎる入力は扱わない。 */
 const inputSchema = z.string().max(50);
 
-/** 挑戦1の回答が正しければ、クリアを記録して map へ進む。 */
+/** まだ開いていない挑戦なら map へ戻す。先回りして正解をためられないようにする。 */
+async function requireOpen(challengeNo: number): Promise<void> {
+  if (challengeStatus(challengeNo, await getClearedSet()) === "locked") {
+    redirect("/otoshidama2027/map");
+  }
+}
+
+/** 1人ずつ答える挑戦(1と3)で、正しければ、自分の正解を記録する。 */
+async function answerAsSeat(
+  challengeNo: number,
+  formData: FormData,
+  isCorrect: (answer: string) => boolean,
+): Promise<{ wrong: boolean }> {
+  const seat = await requireSeat();
+  await requireOpen(challengeNo);
+  const answer = inputSchema.safeParse(formData.get("answer"));
+  if (!answer.success || !isCorrect(answer.data)) return { wrong: true };
+  await recordSeatClears(challengeNo, [seat]);
+  refresh();
+  return { wrong: false };
+}
+
+/** 挑戦1に答える。3人とも正解すると、クリアになる。 */
 export async function answerChallenge1(
   _previous: { wrong: boolean },
   formData: FormData,
 ): Promise<{ wrong: boolean }> {
-  await requireOtoshidamaRole();
-  const answer = inputSchema.safeParse(formData.get("answer"));
-  if (!answer.success || !isCorrectAnswer1(answer.data)) {
-    return { wrong: true };
-  }
-  await recordClear(CHALLENGE1_NO);
-  redirect("/otoshidama2027/map");
+  return answerAsSeat(CHALLENGE1_NO, formData, isCorrectAnswer1);
+}
+
+/** 挑戦3に答える。3人とも正解すると、クリアになる。 */
+export async function answerChallenge3(
+  _previous: { wrong: boolean },
+  formData: FormData,
+): Promise<{ wrong: boolean }> {
+  return answerAsSeat(CHALLENGE3_NO, formData, isCorrectAnswer);
+}
+
+/** 挑戦1か3で、1人をクリア扱いにする。主催者だけ。 */
+export async function forceSeatClear(
+  challengeNo: number,
+  seat: Seat,
+): Promise<void> {
+  await requireHost();
+  const no = z.literal(PER_SEAT_CHALLENGES).parse(challengeNo);
+  await requireOpen(no);
+  await recordSeatClears(no, [z.enum(SEATS).parse(seat)]);
+  refresh();
 }
 
 /** 挑戦1のヒントを返す。主催者だけが実行できる。 */
 export async function getChallenge1Hints(): Promise<readonly string[]> {
   await requireHost();
   return CHALLENGE1_HINTS;
-}
-
-/** 挑戦3の回答が正しければ、クリアを記録して map へ進む。 */
-export async function answerChallenge3(
-  _previous: { wrong: boolean },
-  formData: FormData,
-): Promise<{ wrong: boolean }> {
-  await requireOtoshidamaRole();
-  const answer = inputSchema.safeParse(formData.get("answer"));
-  if (!answer.success || !isCorrectAnswer(answer.data)) {
-    return { wrong: true };
-  }
-  // 順番の確認は recordClear が行う。開いていなければ、記録されずに map へ戻る
-  await recordClear(CHALLENGE3_NO);
-  redirect("/otoshidama2027/map");
 }
 
 /** 挑戦3の暗証番号が、自分の役割のものなら、ヒントを返す。 */
@@ -150,6 +179,7 @@ export async function resetProgress(): Promise<void> {
     throw new Error("進捗をリセットする権限がありません");
   }
   await resetClears();
+  await resetSeatClears();
   await deleteRound();
   await resetBear();
   await resetQuiz();
@@ -231,7 +261,7 @@ const bearRoundSchema = z.number().int().positive();
 /** 挑戦2の時刻(回の開始からのミリ秒)の検査。 */
 const bearTimeSchema = z.number().min(-60_000).max(60_000);
 
-/** 挑戦2の、次の回を始める。主催者だけ。 */
+/** 挑戦2の、次の回を始める。主催者だけ。2回目からは、主催者の画面が自動で呼ぶ。 */
 export async function startBearRoundAction(): Promise<void> {
   await requireHost();
   await startBearRound();
@@ -321,10 +351,7 @@ export async function answerQuiz(
 ): Promise<QuizResult> {
   const seat = await requireSeat();
   const no = questionSchema.parse(questionNo);
-  // 前の挑戦が終わる前に、先回りして正解をためられないようにする
-  if (challengeStatus(CHALLENGE5_NO, await getClearedSet()) === "locked") {
-    redirect("/otoshidama2027/map");
-  }
+  await requireOpen(CHALLENGE5_NO);
   const answer = inputSchema.safeParse(formData.get("answer"));
   if (!answer.success || !isCorrectQuizAnswer(no, answer.data)) {
     return { wrong: true, title: null };
@@ -344,7 +371,9 @@ export async function forceClear(challengeNo: number): Promise<void> {
   const no = z.number().int().parse(challengeNo);
   // まだ開いていない挑戦や、存在しない番号なら、何もしない
   if (!(await recordClear(no))) return;
-  if (no === CHALLENGE2_NO) {
+  if (isPerSeat(no)) {
+    await recordSeatClears(no, SEATS);
+  } else if (no === CHALLENGE2_NO) {
     await fillBearGoal();
   } else if (no === CHALLENGE4_NO) {
     await getRound();

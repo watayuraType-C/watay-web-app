@@ -17,8 +17,8 @@ export const WAKE_MS = { min: 4000, max: 12000 } as const;
 /** 片目を開けている時間(ミリ秒)。 */
 export const PEEK_MS = 700;
 
-/** 起きてから、次の回を始められるまでの時間(ミリ秒)。結果を見る時間と、通信の遅れを見込む。 */
-export const RESULT_MS = 2000;
+/** 起きてから、次の回が始まるまでの時間(ミリ秒)。結果を見る時間と、通信の遅れを見込む。 */
+export const RESULT_MS = 3000;
 
 /** 1回の予定。時刻は、サーバーの時計のミリ秒。 */
 export type BearRound = {
@@ -32,8 +32,8 @@ export type BearRound = {
 export type BearState = {
   serverNow: number;
   round: BearRound | null;
-  /** 今の回の記録。`amount` が null の間は、押している。 */
-  takes: { seat: string; amount: number | null }[];
+  /** 今の回の記録。`amount` が null の間は、押している。`caught` は、起きた瞬間に押していた人。 */
+  takes: { seat: string; amount: number | null; caught: boolean }[];
   total: number;
 };
 
@@ -48,7 +48,7 @@ export function amountFor(heldMs: number): number {
 
 /**
  * 持ち帰れる金額を返す。時刻は、回の開始からのミリ秒。
- * クマが起きる前に離していなければ 0。開始前から押していた分は数えない。
+ * クマが起きる前に離していなければ 0(捕まった)。開始前から押していた分は数えない。
  */
 export function takeAmount(
   pressMs: number,

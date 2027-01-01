@@ -1,5 +1,5 @@
 /**
- * 挑戦1(不思議な数式)の画面の中身。問題の式と回答欄、主催者にはヒントのボタンを表示する。
+ * 挑戦1(不思議な数式)の画面の中身。参加者には問題の式と回答欄、主催者にはヒントと3人の結果を表示する。
  * 答えはブラウザに送らないように、判定は Server Action で行う。
  */
 "use client";
@@ -7,6 +7,7 @@
 import { useActionState, useState, useTransition } from "react";
 import { answerChallenge1, getChallenge1Hints } from "../actions";
 import { PRIMARY_BUTTON, SUB_BUTTON } from "./screen";
+import { SeatResults, SolvedCard } from "./seat-answers";
 import { WrongAnswer } from "./wrong-answer";
 
 /** 問題の式。`right` が無い行が、当てる行。 */
@@ -54,8 +55,18 @@ function HostHints() {
   );
 }
 
-/** 問題の式と回答欄を表示する。 */
-export function Challenge1({ isHost }: { isHost: boolean }) {
+/** 問題の式と、回答欄(主催者には3人の結果)を表示する。 */
+export function Challenge1({
+  isHost,
+  isSolved,
+  solved,
+}: {
+  isHost: boolean;
+  /** 自分が正解済みか。 */
+  isSolved: boolean;
+  /** 正解した人の席。 */
+  solved: readonly string[];
+}) {
   const [answer, setAnswer] = useState("");
   const [state, action, pending] = useActionState(answerChallenge1, {
     wrong: false,
@@ -101,26 +112,38 @@ export function Challenge1({ isHost }: { isHost: boolean }) {
         </ul>
       </section>
       {isHost && <HostHints />}
-      <form action={action} className="flex w-full flex-col items-center gap-3">
-        <label htmlFor="answer" className="oto-display text-2xl text-amber-200">
-          回答
-        </label>
-        <input
-          id="answer"
-          name="answer"
-          autoComplete="off"
-          maxLength={10}
-          required
-          value={answer}
-          onChange={(event) => setAnswer(event.target.value)}
-          // 小さい文字だと、iPhone が入力時に画面を拡大するので、大きめにする
-          className="w-full max-w-xs rounded-xl border-4 border-amber-300 bg-white px-4 py-3 text-center text-2xl font-bold text-red-950 shadow-lg focus:ring-4 focus:ring-amber-200 focus:outline-none"
-        />
-        <button type="submit" disabled={pending} className={PRIMARY_BUTTON}>
-          回答する
-        </button>
-        <WrongAnswer attempt={state} />
-      </form>
+      {isHost ? (
+        <SeatResults no={1} solved={solved} />
+      ) : isSolved ? (
+        <SolvedCard solved={solved} />
+      ) : (
+        <form
+          action={action}
+          className="flex w-full flex-col items-center gap-3"
+        >
+          <label
+            htmlFor="answer"
+            className="oto-display text-2xl text-amber-200"
+          >
+            回答
+          </label>
+          <input
+            id="answer"
+            name="answer"
+            autoComplete="off"
+            maxLength={10}
+            required
+            value={answer}
+            onChange={(event) => setAnswer(event.target.value)}
+            // 小さい文字だと、iPhone が入力時に画面を拡大するので、大きめにする
+            className="w-full max-w-xs rounded-xl border-4 border-amber-300 bg-white px-4 py-3 text-center text-2xl font-bold text-red-950 shadow-lg focus:ring-4 focus:ring-amber-200 focus:outline-none"
+          />
+          <button type="submit" disabled={pending} className={PRIMARY_BUTTON}>
+            回答する
+          </button>
+          <WrongAnswer attempt={state} />
+        </form>
+      )}
     </div>
   );
 }
