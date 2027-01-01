@@ -18,6 +18,49 @@ const EQUATIONS = [
   { left: "12", add: "31", right: null },
 ] as const;
 
+/** 問題の式を表示する。1人用の「もう一度遊ぶ」でも使う。 */
+export function Equations() {
+  return (
+    <section className="oto-washi oto-in relative w-full px-4 py-7 [--i:2]">
+      {/* 犯人が残した暗号だと分かるように、札に判子を押す */}
+      <span
+        aria-hidden="true"
+        className="oto-display absolute -top-4 right-4 rotate-6 rounded-lg border-4 border-red-600 bg-[#fdf3dc] px-3 py-1 text-lg text-red-600"
+      >
+        クマの暗号
+      </span>
+      <h2 className="oto-display text-xl sm:text-3xl">
+        2026年のルールで、
+        <span className="block">？に入るひらがな2文字は？</span>
+      </h2>
+      <ul className="mx-auto mt-5 flex max-w-xs flex-col gap-3 text-3xl font-black">
+        {EQUATIONS.map((row, i) => (
+          // 「+」と「=」の位置が縦にそろうように、列の幅を決めておく
+          <li
+            key={`${row.left}-${row.add}`}
+            className="oto-in grid grid-cols-[1fr_auto_1fr_auto_2fr] items-center gap-2"
+            style={{ ["--i" as string]: i * 3 + 5 }}
+          >
+            <span className="rounded-lg bg-red-700 py-1 text-amber-100 shadow-[0_3px_0_#5b0a18]">
+              {row.left}
+            </span>
+            <span>＋</span>
+            <span className="rounded-lg bg-red-700 py-1 text-amber-100 shadow-[0_3px_0_#5b0a18]">
+              {row.add}
+            </span>
+            <span>＝</span>
+            {row.right ?? (
+              <span className="oto-pulse rounded-xl border-4 border-rose-500 bg-rose-100 py-1 text-rose-600 shadow-[0_0_24px_rgb(244_63_94/0.6)]">
+                ？
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** 主催者用。押すたびにヒントを1つ増やし、全部出した後は隠す。 */
 function HostHints() {
   const [hints, setHints] = useState<readonly string[]>([]);
@@ -74,43 +117,7 @@ export function Challenge1({
 
   return (
     <div className="flex w-full max-w-xl flex-col items-center gap-6">
-      <section className="oto-washi oto-in relative w-full px-4 py-7 [--i:2]">
-        {/* 犯人が残した暗号だと分かるように、札に判子を押す */}
-        <span
-          aria-hidden="true"
-          className="oto-display absolute -top-4 right-4 rotate-6 rounded-lg border-4 border-red-600 bg-[#fdf3dc] px-3 py-1 text-lg text-red-600"
-        >
-          クマの暗号
-        </span>
-        <h2 className="oto-display text-xl sm:text-3xl">
-          2026年のルールで、
-          <span className="block">？に入るひらがな2文字は？</span>
-        </h2>
-        <ul className="mx-auto mt-5 flex max-w-xs flex-col gap-3 text-3xl font-black">
-          {EQUATIONS.map((row, i) => (
-            // 「+」と「=」の位置が縦にそろうように、列の幅を決めておく
-            <li
-              key={`${row.left}-${row.add}`}
-              className="oto-in grid grid-cols-[1fr_auto_1fr_auto_2fr] items-center gap-2"
-              style={{ ["--i" as string]: i * 3 + 5 }}
-            >
-              <span className="rounded-lg bg-red-700 py-1 text-amber-100 shadow-[0_3px_0_#5b0a18]">
-                {row.left}
-              </span>
-              <span>＋</span>
-              <span className="rounded-lg bg-red-700 py-1 text-amber-100 shadow-[0_3px_0_#5b0a18]">
-                {row.add}
-              </span>
-              <span>＝</span>
-              {row.right ?? (
-                <span className="oto-pulse rounded-xl border-4 border-rose-500 bg-rose-100 py-1 text-rose-600 shadow-[0_0_24px_rgb(244_63_94/0.6)]">
-                  ？
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
+      <Equations />
       {isHost && <HostHints />}
       {isHost ? (
         <SeatResults no={1} solved={solved} />
