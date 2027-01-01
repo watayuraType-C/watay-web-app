@@ -19,6 +19,7 @@ import {
   HOST_ROLE,
   requireOtoshidamaRole,
 } from "@/features/otoshidama2027/require-user";
+import { STAGES } from "@/features/otoshidama2027/story";
 import {
   CHALLENGE4_NO,
   isRoundCleared,
@@ -29,12 +30,16 @@ import {
   getRound,
 } from "@/features/otoshidama2027/timer-repository";
 import { AutoRefresh } from "../../_components/auto-refresh";
+import type { Sky } from "../../_components/backdrop";
 import { BearGame } from "../../_components/bear-game";
+import { ClearWatcher } from "../../_components/celebration";
 import { Challenge1 } from "../../_components/challenge1";
 import { Challenge3 } from "../../_components/challenge3";
+import { ChapterCard } from "../../_components/chapter-card";
 import { ChaseGame } from "../../_components/chase-game";
 import { TimerHost } from "../../_components/timer-host";
 import { TimerPlayer } from "../../_components/timer-player";
+import { Guide } from "../../_components/guide";
 import { Screen } from "../../_components/screen";
 
 /** 挑戦を表示する。まだ開いていない挑戦は、URLを直接開いても map へ戻す。 */
@@ -59,21 +64,36 @@ export default async function ChallengePage({
 
   const isBear = challenge.no === CHALLENGE2_NO;
   const isCompact = isBear || challenge.no === CHALLENGE5_NO;
+  const isHost = role === HOST_ROLE;
+  const stage = STAGES[challenge.no - 1];
 
   return (
     // 挑戦2と5は、ボタンや舞台をスクロールせずに見せたいので、見出しを省いて余白を詰める
-    <Screen compact={isCompact}>
+    <Screen compact={isCompact} sky={(challenge.no - 1) as Sky}>
       <AutoRefresh />
+      <ChapterCard stage={stage} title={challenge.title} />
+      {/* 挑戦2と5には、逃げられる場面や捕まえる場面があるので、そちらで祝う */}
+      {!isCompact && (
+        <ClearWatcher
+          no={challenge.no}
+          cleared={status === "cleared"}
+          isHost={isHost}
+        />
+      )}
       {isCompact ? (
         <h1 className="sr-only">{challenge.title}</h1>
       ) : (
         <>
-          <p className="text-sm font-bold tracking-[0.3em] text-amber-200">
-            挑戦 {challenge.no}
-          </p>
-          <h1 className="text-4xl font-black text-amber-300">
-            {challenge.title}
-          </h1>
+          <div>
+            <p className="oto-brush text-xl text-amber-200 sm:text-2xl">
+              {stage.chapter} {stage.place}
+            </p>
+            <h1 className="text-[clamp(1.7rem,7.6vw,3.2rem)] leading-tight">
+              <span className="oto-gold">{challenge.title}</span>
+            </h1>
+          </div>
+          {/* 挑戦4は、時計とボタンを1画面に収めたいので、あらすじは章の題名だけで見せる */}
+          {!seats && <Guide text={stage.lead} />}
           {status === "cleared" && (
             <p role="status">
               この挑戦はクリア済みです。もう一度挑戦できます。
@@ -82,19 +102,19 @@ export default async function ChallengePage({
         </>
       )}
       {challenge.no === CHALLENGE1_NO ? (
-        <Challenge1 isHost={role === HOST_ROLE} />
+        <Challenge1 isHost={isHost} />
       ) : isBear ? (
         <BearGame
           initial={await getBearState()}
           seat={isSeat(role) ? role : null}
-          isHost={role === HOST_ROLE}
+          isHost={isHost}
         />
       ) : challenge.no === CHALLENGE3_NO ? (
-        <Challenge3 isHost={role === HOST_ROLE} />
+        <Challenge3 isHost={isHost} />
       ) : seats ? (
         <>
           {isRoundCleared(seats) && (
-            <p role="status" className="text-3xl font-black text-amber-300">
+            <p role="status" className="oto-display text-4xl text-amber-300">
               3人全員成功!
             </p>
           )}
@@ -109,7 +129,7 @@ export default async function ChallengePage({
         <ChaseGame
           initial={await getChaseState()}
           seat={isSeat(role) ? role : null}
-          isHost={role === HOST_ROLE}
+          isHost={isHost}
         />
       ) : null}
       <Link href="/otoshidama2027/map" className="underline">

@@ -60,12 +60,17 @@ export function ChaseStage({
   course,
   ms,
   height,
+  passed,
+  crashed,
   children,
 }: {
   level: Level;
   course: Obstacle[];
   ms: number;
   height: number;
+  /** 跳び越えた障害物の数。 */
+  passed: number;
+  crashed: boolean;
   children?: ReactNode;
 }) {
   const position = travelled(level, ms);
@@ -73,7 +78,15 @@ export function ChaseStage({
   const scroll = position % (ROAD_WIDTH * 2);
 
   return (
-    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border-4 border-white/20 bg-slate-900 shadow-2xl shadow-black/50">
+    <div
+      className={`relative aspect-[4/3] w-full overflow-hidden rounded-2xl border-4 bg-slate-900 shadow-2xl shadow-black/50 ${
+        crashed
+          ? "animate-[bear-shake_0.2s_linear_3] border-red-500"
+          : progress > 0.75
+            ? "border-red-400 shadow-[0_0_40px_10px_rgb(248_113_113/0.7)]"
+            : "border-amber-300/70"
+      }`}
+    >
       {/* 同じ背景を左右反転して交互に並べると、つなぎ目が目立たずに流し続けられる */}
       {[0, 1, 2, 3].map((i) => (
         <div
@@ -122,9 +135,44 @@ export function ChaseStage({
           />
         ) : null;
       })}
-      <div className="absolute inset-x-0 top-0 h-2 bg-black/50">
+      {/* 速くなるほど、集中線を濃くする */}
+      {!crashed && progress > 0.3 && progress < 1 && (
         <div
-          className="h-full bg-amber-300"
+          aria-hidden="true"
+          className="oto-speed absolute inset-0"
+          style={{ opacity: (progress - 0.3) * 0.6 }}
+        />
+      )}
+      {crashed && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 animate-[oto-flash_0.6s_ease-out_both] bg-red-600"
+        />
+      )}
+      {passed > 0 && !crashed && progress < 1 && (
+        <p
+          // 1つ越えるたびに、弾ませて出し直す
+          key={passed}
+          className="oto-display absolute top-5 left-3 animate-[bear-pop_0.3s_ease-out] text-xl text-amber-300 [text-shadow:0_2px_0_#7f1d1d,0_0_10px_#000]"
+        >
+          {passed} COMBO
+          <span className="block text-base text-white">
+            {passed >= 12
+              ? "神ジャンプ!!"
+              : passed >= 7
+                ? "すごい!"
+                : "ナイス!"}
+          </span>
+        </p>
+      )}
+      {progress > 0.75 && progress < 1 && !crashed && (
+        <p className="oto-display absolute inset-x-0 top-[24%] animate-pulse text-center text-2xl text-red-300 [text-shadow:0_2px_0_#450a0a,0_0_12px_#000]">
+          ラストスパート!!
+        </p>
+      )}
+      <div className="absolute inset-x-0 top-0 h-3 bg-black/60">
+        <div
+          className="h-full bg-gradient-to-r from-amber-500 to-yellow-200"
           style={{ width: `${progress * 100}%` }}
         />
       </div>

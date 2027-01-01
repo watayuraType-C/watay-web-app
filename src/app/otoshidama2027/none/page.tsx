@@ -6,7 +6,8 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { getFeatureRole } from "@/features/access";
 import { OTOSHIDAMA2027 } from "@/features/registry";
-import { Screen } from "../_components/screen";
+import { Guide } from "../_components/guide";
+import { Screen, SUB_BUTTON } from "../_components/screen";
 
 /** 役割がないことと、主催者への問い合わせを案内する。 */
 export default async function OtoshidamaNoPermissionPage() {
@@ -20,13 +21,12 @@ export default async function OtoshidamaNoPermissionPage() {
   }
 
   return (
-    <Screen>
-      <p className="leading-relaxed">
-        お年玉企画2027 の役割がまだありません。
-        <br />
-        主催者に伝えてください。
-      </p>
-      <Link href="/" className="underline">
+    <Screen sky="festival">
+      <h1 className="text-4xl sm:text-5xl">
+        <span className="oto-gold">お年玉企画2027</span>
+      </h1>
+      <Guide text="追跡チームの名簿に、まだお名前がないようです。主催者に伝えてくださいね。" />
+      <Link href="/" className={SUB_BUTTON}>
         トップページへ戻る
       </Link>
     </Screen>

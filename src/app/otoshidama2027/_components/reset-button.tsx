@@ -5,6 +5,7 @@
 
 import { useState, useTransition } from "react";
 import { resetProgress } from "../actions";
+import { SUB_BUTTON } from "./screen";
 
 /** 押し間違いで進捗が消えないように、確認を1回はさんでから、リセットする。 */
 export function ResetButton() {
@@ -16,14 +17,14 @@ export function ResetButton() {
       <button
         type="button"
         onClick={() => setConfirming(true)}
-        className="rounded-full border border-amber-200/60 px-4 py-2 text-sm"
+        className={SUB_BUTTON}
       >
         進捗リセット(主催者用)
       </button>
     );
   }
   return (
-    <div className="flex flex-col items-center gap-2 text-sm">
+    <div className="oto-panel flex flex-col items-center gap-3 px-5 py-4 text-sm">
       <p>クリアの記録をすべて消します。よろしいですか?</p>
       <div className="flex gap-3">
         <button

@@ -21,13 +21,22 @@ import {
   restartBear,
   startBearRoundAction,
 } from "../actions";
-import { BearScene, Confetti, Shout } from "./bear-scene";
+import { BearScene, Shout } from "./bear-scene";
 import { enableSound, play } from "./bear-sounds";
-import { PRIMARY_BUTTON } from "./screen";
+import { burst, celebrate, vibrate } from "./effects";
+import { PRIMARY_BUTTON, SUB_BUTTON } from "./screen";
 import { useLiveState } from "./use-live-state";
 
 /** 金額を「1,200円」の形にする。 */
 const yen = (value: number) => `${value.toLocaleString("ja-JP")}円`;
+
+/** 粘った金額に応じた掛け声。増えるほど、もう少し欲張りたくなる言葉にする。 */
+function cheer(amount: number): string {
+  if (amount >= 4000) return "神の領域!!";
+  if (amount >= 2000) return "ヤバい! まだ行くのか!?";
+  if (amount >= 800) return "いいぞ! ドキドキ…";
+  return "そーっと、そーっと…";
+}
 
 /** 参加者の長押しボタン。起きる前に離せば、その分を持ち帰れる。 */
 function HoldButton({
@@ -61,6 +70,17 @@ function HoldButton({
           ? amountFor(releaseMs - Math.max(current.pressMs, 0))
           : 0;
       setResult({ roundId: current.roundId, amount });
+      if (amount > 0) {
+        vibrate([40, 30, 40]);
+        // 金額が大きいほど、たくさんの小判が飛び出す
+        burst(window.innerWidth / 2, window.innerHeight * 0.7, {
+          count: 30 + Math.min(amount / 25, 150),
+          power: 700,
+          kind: "coin",
+        });
+      } else {
+        vibrate([400]);
+      }
       await endBearHold(current.roundId, current.pressMs, releaseMs);
       await reload();
     },
@@ -74,10 +94,18 @@ function HoldButton({
     }
   }, [hold, round, now, release]);
 
+  // 押している間は、鼓動のように震わせて、緊張感を出す
+  const isHolding = hold !== null;
+  useEffect(() => {
+    if (!isHolding) return;
+    const timer = setInterval(() => vibrate([25, 90, 25]), 700);
+    return () => clearInterval(timer);
+  }, [isHolding]);
+
   if (!round || isRoundOver(round, now)) {
     return (
-      <p className="rounded-full bg-black/40 px-6 py-3 font-bold">
-        主催者のスタートを待とう
+      <p className="oto-panel px-6 py-4 font-bold">
+        テレビのスタートの合図を待とう
       </p>
     );
   }
@@ -88,9 +116,9 @@ function HoldButton({
     return (
       <p
         role="status"
-        className={`w-full animate-[bear-pop_0.35s_ease-out] rounded-3xl border-4 py-6 text-4xl font-black ${
+        className={`w-full oto-display animate-[bear-pop_0.35s_ease-out] rounded-3xl border-4 py-6 text-4xl ${
           amount > 0
-            ? "border-amber-300 bg-amber-100 text-red-800"
+            ? "border-amber-200 bg-gradient-to-b from-amber-100 to-amber-400 text-red-800 shadow-[0_0_40px_10px_rgb(252_211_77/0.6)]"
             : "border-zinc-500 bg-zinc-900 text-zinc-200"
         }`}
       >
@@ -104,6 +132,7 @@ function HoldButton({
   // 別の端末で押した記録や、画面を開き直した場合は、この回はもう押せない
   if (take && !holding) return <p className="font-bold">この回はおわり</p>;
 
+  const earned = holding ? amountFor(elapsed - Math.max(hold.pressMs, 0)) : 0;
   const down = (time: number) => {
     const next = { roundId: round.id, pressMs: toServer(time) - round.startAt };
     holdRef.current = next;
@@ -123,10 +152,16 @@ function HoldButton({
       )}
       <p
         className={`font-mono font-black text-amber-300 tabular-nums drop-shadow-lg ${
-          holding ? "text-6xl" : "text-5xl"
+          holding ? "text-5xl" : "text-4xl"
         }`}
       >
-        {yen(holding ? amountFor(elapsed - Math.max(hold.pressMs, 0)) : 0)}
+        {yen(earned)}
+      </p>
+      <p
+        key={cheer(earned)}
+        className="oto-display h-7 animate-[bear-pop_0.3s_ease-out] text-lg"
+      >
+        {holding ? cheer(earned) : elapsed < 0 ? "準備…" : "今だ、押せ!"}
       </p>
       <button
         type="button"
@@ -140,10 +175,10 @@ function HoldButton({
         onPointerCancel={(event) => up(event.timeStamp)}
         // 長押しで、コピーなどのメニューが出ないようにする
         onContextMenu={(event) => event.preventDefault()}
-        className={`relative z-50 size-44 touch-none rounded-full border-8 text-xl font-black shadow-2xl shadow-black/50 transition-transform select-none [-webkit-touch-callout:none] disabled:opacity-50 ${
+        className={`relative z-50 size-40 touch-none rounded-full oto-display border-8 text-lg transition-transform select-none [-webkit-touch-callout:none] disabled:opacity-50 ${
           holding
-            ? "scale-95 border-red-300 bg-red-600 text-white"
-            : "border-amber-100 bg-amber-300 text-red-950"
+            ? "scale-95 border-red-300 bg-gradient-to-b from-red-500 to-red-800 text-white shadow-[0_0_50px_18px_rgb(239_68_68/0.8)]"
+            : "border-amber-100 bg-gradient-to-b from-yellow-100 via-amber-300 to-amber-500 text-red-950 shadow-[0_0_40px_10px_rgb(252_211_77/0.5)]"
         }`}
       >
         {holding ? "離すと持ち帰る" : "長押しで取り返す"}
@@ -190,8 +225,11 @@ function Finale({ isHost }: { isHost: boolean }) {
 
   useEffect(() => {
     if (isHost) play("fanfare");
+    vibrate([80, 60, 80, 60, 200]);
+    const stop = celebrate(3600);
     const timers = [
       setTimeout(() => {
+        vibrate([500]);
         setStep(1);
         if (isHost) play("wake");
       }, 4000),
@@ -201,12 +239,14 @@ function Finale({ isHost }: { isHost: boolean }) {
       }, 6500),
       setTimeout(() => setStep(3), 10500),
     ];
-    return () => timers.forEach(clearTimeout);
+    return () => {
+      stop();
+      timers.forEach(clearTimeout);
+    };
   }, [isHost]);
 
   return (
     <div className="flex w-full max-w-4xl flex-col items-center gap-5">
-      {step === 0 && <Confetti />}
       <BearScene
         scene={step === 0 ? "sleeping" : step === 1 ? "awake" : "escape"}
       >
@@ -218,21 +258,26 @@ function Finale({ isHost }: { isHost: boolean }) {
         )}
       </BearScene>
       {step >= 2 && (
-        <p className="animate-[bear-pop_0.5s_ease-out] text-3xl font-black">
+        <p className="oto-display animate-[bear-pop_0.5s_ease-out] text-3xl sm:text-4xl">
           やつは逃げた…
-          <span className="block text-amber-300">追いかけろ!</span>
+          <span className="block text-amber-300">
+            ん? 何か落としていったぞ!
+          </span>
         </p>
       )}
       {step === 3 && (
         <>
-          <Link href="/otoshidama2027/map" className={PRIMARY_BUTTON}>
-            追いかける
+          <Link
+            href="/otoshidama2027/map"
+            className={`${PRIMARY_BUTTON} oto-pulse`}
+          >
+            拾って追いかける
           </Link>
           {isHost && (
             <button
               type="button"
               onClick={() => void restartBear()}
-              className="text-sm underline"
+              className={SUB_BUTTON}
             >
               もう一度遊ぶ(0円に戻す)
             </button>
@@ -283,17 +328,29 @@ export function BearGame({
 
   const previousTotal = useRef(total);
   useEffect(() => {
-    if (isHost && total > previousTotal.current) play("coin");
+    if (isHost && total > previousTotal.current) {
+      play("coin");
+      burst(window.innerWidth * 0.8, window.innerHeight * 0.3, {
+        count: 60,
+        kind: "coin",
+      });
+    }
     previousTotal.current = total;
   }, [isHost, total]);
 
   if (finished) return <Finale isHost={isHost} />;
 
   const meter = (
-    <div className="w-full rounded-2xl border-2 border-amber-300/60 bg-black/40 px-4 py-3">
+    <div className="oto-panel w-full px-4 py-2">
       <p className="text-sm font-bold text-amber-100">取り返した金額</p>
-      <p className="text-4xl font-black text-amber-300 tabular-nums">
-        {yen(total)}
+      <p className="oto-display text-3xl text-amber-300 tabular-nums">
+        {/* 増えるたびに、数字を弾ませる */}
+        <span
+          key={total}
+          className="inline-block animate-[bear-pop_0.5s_ease-out]"
+        >
+          {yen(total)}
+        </span>
         <span className="text-base text-amber-100"> / {yen(GOAL_YEN)}</span>
       </p>
       {/* 端末ごとに色が変わらないように、バーは自分で描く */}
@@ -326,7 +383,7 @@ export function BearGame({
   // 参加者のスマホは、縦に並べる
   if (seat) {
     return (
-      <div className="flex w-full max-w-md flex-col items-center gap-4">
+      <div className="flex w-full max-w-md flex-col items-center gap-2">
         {meter}
         {stage}
         <HoldButton {...bear} seat={seat} />
@@ -349,7 +406,7 @@ export function BearGame({
             await startBearRoundAction();
             await reload();
           }}
-          className={`${PRIMARY_BUTTON} disabled:opacity-40`}
+          className={`${PRIMARY_BUTTON} ${over ? "oto-pulse" : ""}`}
         >
           スタート
         </button>

@@ -6,7 +6,8 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { answerChallenge1, getChallenge1Hints } from "../actions";
-import { PRIMARY_BUTTON } from "./screen";
+import { PRIMARY_BUTTON, SUB_BUTTON } from "./screen";
+import { WrongAnswer } from "./wrong-answer";
 
 /** 問題の式。`right` が無い行が、当てる行。 */
 const EQUATIONS = [
@@ -37,16 +38,14 @@ function HostHints() {
         type="button"
         disabled={pending}
         onClick={next}
-        className="rounded-full border border-amber-200/60 px-4 py-2 text-sm disabled:opacity-60"
+        className={SUB_BUTTON}
       >
-        {allShown
-          ? "ヒントを隠す"
-          : `ヒント${count + 1}を出す(主催者用)`}
+        {allShown ? "ヒントを隠す" : `ヒント${count + 1}を出す(主催者用)`}
       </button>
       {hints.slice(0, count).map((hint) => (
         <p
           key={hint}
-          className="rounded-xl bg-amber-50 px-4 py-3 text-lg font-bold text-red-950"
+          className="oto-washi animate-[bear-pop_0.4s_ease-out] px-5 py-3 text-lg font-bold"
         >
           {hint}
         </p>
@@ -64,24 +63,36 @@ export function Challenge1({ isHost }: { isHost: boolean }) {
 
   return (
     <div className="flex w-full max-w-xl flex-col items-center gap-6">
-      <section className="w-full rounded-3xl bg-amber-50 px-4 py-6 text-neutral-800 shadow-xl shadow-black/30">
-        <h2 className="text-lg font-black sm:text-2xl">
+      <section className="oto-washi oto-in relative w-full px-4 py-7 [--i:2]">
+        {/* 犯人が残した暗号だと分かるように、札に判子を押す */}
+        <span
+          aria-hidden="true"
+          className="oto-display absolute -top-4 right-4 rotate-6 rounded-lg border-4 border-red-600 bg-[#fdf3dc] px-3 py-1 text-lg text-red-600"
+        >
+          クマの暗号
+        </span>
+        <h2 className="oto-display text-xl sm:text-3xl">
           2026年のルールで、
           <span className="block">？に入るひらがな2文字は？</span>
         </h2>
         <ul className="mx-auto mt-5 flex max-w-xs flex-col gap-3 text-3xl font-black">
-          {EQUATIONS.map((row) => (
+          {EQUATIONS.map((row, i) => (
             // 「+」と「=」の位置が縦にそろうように、列の幅を決めておく
             <li
               key={`${row.left}-${row.add}`}
-              className="grid grid-cols-[1fr_auto_1fr_auto_2fr] items-center gap-2"
+              className="oto-in grid grid-cols-[1fr_auto_1fr_auto_2fr] items-center gap-2"
+              style={{ ["--i" as string]: i * 3 + 5 }}
             >
-              <span>{row.left}</span>
+              <span className="rounded-lg bg-red-700 py-1 text-amber-100 shadow-[0_3px_0_#5b0a18]">
+                {row.left}
+              </span>
               <span>＋</span>
-              <span>{row.add}</span>
+              <span className="rounded-lg bg-red-700 py-1 text-amber-100 shadow-[0_3px_0_#5b0a18]">
+                {row.add}
+              </span>
               <span>＝</span>
               {row.right ?? (
-                <span className="rounded-xl border-4 border-rose-500 bg-rose-100 py-1 text-rose-600">
+                <span className="oto-pulse rounded-xl border-4 border-rose-500 bg-rose-100 py-1 text-rose-600 shadow-[0_0_24px_rgb(244_63_94/0.6)]">
                   ？
                 </span>
               )}
@@ -91,7 +102,7 @@ export function Challenge1({ isHost }: { isHost: boolean }) {
       </section>
       {isHost && <HostHints />}
       <form action={action} className="flex w-full flex-col items-center gap-3">
-        <label htmlFor="answer" className="text-xl font-bold">
+        <label htmlFor="answer" className="oto-display text-2xl text-amber-200">
           回答
         </label>
         <input
@@ -103,12 +114,12 @@ export function Challenge1({ isHost }: { isHost: boolean }) {
           value={answer}
           onChange={(event) => setAnswer(event.target.value)}
           // 小さい文字だと、iPhone が入力時に画面を拡大するので、大きめにする
-          className="w-full max-w-xs rounded-xl border-2 border-amber-200 bg-white px-4 py-3 text-center text-xl text-red-950"
+          className="w-full max-w-xs rounded-xl border-4 border-amber-300 bg-white px-4 py-3 text-center text-2xl font-bold text-red-950 shadow-lg focus:ring-4 focus:ring-amber-200 focus:outline-none"
         />
         <button type="submit" disabled={pending} className={PRIMARY_BUTTON}>
           回答する
         </button>
-        {state.wrong && <p role="alert">ちがうみたい。もう一度考えよう</p>}
+        <WrongAnswer attempt={state} />
       </form>
     </div>
   );

@@ -1,5 +1,5 @@
 /**
- * 挑戦2の効果音。音のファイルを使わず、ブラウザの音を作る機能(Web Audio API)で鳴らす。
+ * お年玉企画2027 の効果音。音のファイルを使わず、ブラウザの音を作る機能(Web Audio API)で鳴らす。
  */
 
 /** 鳴らせる音の名前。 */
@@ -10,7 +10,10 @@ export type Sound =
   | "wake"
   | "coin"
   | "fanfare"
-  | "bike";
+  | "bike"
+  | "stamp"
+  | "tap"
+  | "open";
 
 /** 音を出す土台。ブラウザの決まりで、ボタンを押した時にしか作れない。 */
 let context: AudioContext | null = null;
@@ -65,6 +68,18 @@ export function play(sound: Sound): void {
     case "fanfare":
       [523, 659, 784, 1047, 784, 1047].forEach((note, i) =>
         tone("square", note, note, i === 5 ? 0.9 : 0.18, i * 0.18),
+      );
+      return;
+    case "stamp":
+      // 太鼓のような、低くて短い音
+      tone("sine", 160, 45, 0.5, 0, 0.7);
+      return tone("triangle", 90, 40, 0.35, 0, 0.5);
+    case "tap":
+      tone("sine", 220, 90, 0.18, 0, 0.5);
+      return tone("triangle", 880, 1320, 0.12, 0.04);
+    case "open":
+      [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568].forEach((note, i) =>
+        tone("triangle", note, note, 0.35, i * 0.06, 0.18),
       );
       return;
     case "bike":

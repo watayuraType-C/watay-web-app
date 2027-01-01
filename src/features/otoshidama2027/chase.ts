@@ -133,6 +133,16 @@ export function isHit(
   return course.some(({ at }) => Math.abs(at - position) < HIT_HALF_WIDTH);
 }
 
+/** `ms` の時点で、跳び越え終わった障害物の数を返す。 */
+export function passedCount(
+  level: Level,
+  course: readonly Obstacle[],
+  ms: number,
+): number {
+  const position = travelled(level, ms);
+  return course.filter(({ at }) => at + HIT_HALF_WIDTH < position).length;
+}
+
 /** 画面に表示する、席の状況。 */
 export type RunnerStatus = "running" | "success" | "failed";
 

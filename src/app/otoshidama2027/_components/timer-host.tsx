@@ -14,13 +14,21 @@ import {
   type SeatStatus,
 } from "@/features/otoshidama2027/timer";
 import { changeDifficulty, forceTimerSuccess, retryTimer } from "../actions";
+import { PRIMARY_BUTTON } from "./screen";
 
 /** 状況ごとの、表示する言葉と色。 */
 const STATUS_VIEW: Record<SeatStatus, { label: string; color: string }> = {
-  waiting: { label: "未スタート", color: "bg-black/40" },
-  running: { label: "挑戦中…", color: "bg-sky-800" },
-  success: { label: "成功!", color: "bg-emerald-700" },
-  failed: { label: "失敗", color: "bg-zinc-800" },
+  waiting: { label: "未スタート", color: "border-amber-300/50 bg-black/50" },
+  running: {
+    label: "挑戦中…",
+    color: "border-red-300 bg-red-800 animate-pulse",
+  },
+  success: {
+    label: "解除成功!",
+    color:
+      "border-emerald-200 bg-emerald-700 shadow-[0_0_40px_8px_rgb(52_211_153/0.6)]",
+  },
+  failed: { label: "失敗", color: "border-zinc-500 bg-zinc-800" },
 };
 
 /** 1人分の時計と状況。 */
@@ -34,10 +42,14 @@ function SeatCard({ state }: { state: SeatState }) {
   const diff = stoppedMs ? stoppedMs - state.targetSec * 1000 : null;
 
   return (
-    <li className={`flex flex-col items-center gap-2 rounded-2xl p-2 ${color}`}>
+    <li
+      className={`flex flex-col items-center gap-2 rounded-2xl border-4 px-2 py-4 ${color}`}
+    >
       <span className="font-bold">{seat}</span>
-      <span className="text-sm">目標 {state.targetSec}秒</span>
-      <span className="font-mono text-2xl font-black tabular-nums sm:text-4xl">
+      <span className="oto-display text-lg text-amber-200 sm:text-2xl">
+        目標 {state.targetSec}秒
+      </span>
+      <span className="font-mono text-3xl font-black tabular-nums [text-shadow:0_0_16px_currentColor] sm:text-6xl">
         {stopped ?? "--.--"}
       </span>
       <span className="text-sm">
@@ -45,7 +57,12 @@ function SeatCard({ state }: { state: SeatState }) {
           ? " "
           : `${diff >= 0 ? "+" : "-"}${formatSeconds(Math.abs(diff))}`}
       </span>
-      <span className="font-bold">{label}</span>
+      <span
+        key={label}
+        className="oto-display animate-[bear-pop_0.4s_ease-out] sm:text-2xl"
+      >
+        {label}
+      </span>
       {status !== "success" && isSeat(seat) && (
         <button
           type="button"
@@ -80,8 +97,8 @@ export function TimerHost({
     });
 
   return (
-    <div className="flex w-full max-w-3xl flex-col items-center gap-4">
-      <ul className="grid w-full grid-cols-3 gap-2">
+    <div className="flex w-full max-w-5xl flex-col items-center gap-4">
+      <ul className="grid w-full grid-cols-3 gap-2 sm:gap-5">
         {seats.map((state) => (
           <SeatCard key={state.seat} state={state} />
         ))}
@@ -96,7 +113,7 @@ export function TimerHost({
         onClick={() =>
           someoneFailed || confirming ? retry() : setConfirming(true)
         }
-        className="rounded-full bg-white px-6 py-3 font-bold text-red-900 disabled:opacity-60"
+        className={`${PRIMARY_BUTTON} text-base`}
       >
         {confirming && !someoneFailed
           ? "失敗した人はいません。もう一度押すと再挑戦"

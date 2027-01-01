@@ -25,52 +25,15 @@ const PICTURE_OF: Record<Scene, (typeof PICTURES)[number]["name"]> = {
   escape: "escape",
 };
 
-/**
- * 挑戦2と5で使う演出の動き。`Shout` や `Confetti` を使う画面では、これも読み込む。
- * shake は揺れ、float は「Z」が浮かぶ、fall は紙吹雪が落ちる、pop は文字が飛び出す動き。
- */
-export const KEYFRAMES = `
-@keyframes bear-shake { 0%,100% { translate: 0 0 } 25% { translate: -8px 4px } 75% { translate: 8px -4px } }
-@keyframes bear-float { 0% { opacity: 0; translate: 0 20px; scale: .6 } 30% { opacity: 1 } 100% { opacity: 0; translate: 30px -60px; scale: 1.3 } }
-@keyframes bear-fall { from { translate: 0 -10vh; rotate: 0deg } to { translate: 0 110vh; rotate: 540deg } }
-@keyframes bear-pop { 0% { scale: .2; opacity: 0 } 70% { scale: 1.15; opacity: 1 } 100% { scale: 1 } }
-@keyframes bear-zoom { from { scale: 1 } to { scale: 1.18 } }
-`;
-
 /** 舞台に大きく重ねる文字。 */
 export function Shout({ children }: { children: ReactNode }) {
   return (
     <p
       // 絵の上でも読めるように、白い文字に濃いふちを付ける
-      className="animate-[bear-pop_0.35s_ease-out] text-[clamp(2.5rem,9cqw,6rem)] leading-tight font-black text-white [-webkit-text-stroke:2px_#7f1d1d] [text-shadow:0_6px_0_#7f1d1d,0_0_24px_#000]"
+      className="animate-[bear-pop_0.35s_ease-out] text-[clamp(2.5rem,9cqw,6rem)] leading-tight oto-display text-white [-webkit-text-stroke:2px_#7f1d1d] [text-shadow:0_6px_0_#7f1d1d,0_0_24px_#000]"
     >
       {children}
     </p>
-  );
-}
-
-/** 紙吹雪の代わりに、お年玉とお金の絵文字を降らせる。 */
-export function Confetti() {
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-50 overflow-hidden"
-    >
-      {Array.from({ length: 28 }, (_, i) => (
-        <span
-          key={i}
-          className="absolute top-0 animate-[bear-fall_linear_infinite] text-3xl"
-          // 位置と速さを、番号からばらけさせる(乱数だと、描き直すたびに動いてしまうため)
-          style={{
-            left: `${(i * 37) % 100}%`,
-            animationDuration: `${2 + (i % 5) * 0.4}s`,
-            animationDelay: `${(i % 9) * -0.35}s`,
-          }}
-        >
-          {["🧧", "💰", "✨", "🎊"][i % 4]}
-        </span>
-      ))}
-    </div>
   );
 }
 
@@ -90,10 +53,9 @@ export function BearScene({
           ? "animate-[bear-shake_0.25s_linear_infinite] border-red-500"
           : scene === "peeking"
             ? "border-amber-300"
-            : "border-white/20"
+            : "border-amber-300/50"
       }`}
     >
-      <style>{KEYFRAMES}</style>
       {/* 切り替えた瞬間に絵が出るように、全部を先に読み込んで重ねておく */}
       {PICTURES.map((picture) => (
         <Image
@@ -110,6 +72,12 @@ export function BearScene({
           }`}
         />
       ))}
+      {scene === "awake" && (
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 animate-[oto-flash_0.5s_ease-out_both] bg-red-500"
+        />
+      )}
       {(scene === "sleeping" || scene === "countdown") &&
         [0, 1, 2].map((i) => (
           <span
