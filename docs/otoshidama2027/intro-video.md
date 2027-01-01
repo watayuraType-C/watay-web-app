@@ -6,7 +6,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| YouTube | <https://youtu.be/OTTeLnL34sQ>(IDは `src/features/otoshidama2027/videos.ts`) |
+| YouTube | <https://youtu.be/Gou41DegiOE>(IDは `src/features/otoshidama2027/videos.ts`) |
 | 長さ | 約3分59秒 |
 | 画質 | 1280x720、24fps、音声・BGMあり |
 | 元データ | my-ai-video リポジトリの `out/video-final-bgm.mp4` |
