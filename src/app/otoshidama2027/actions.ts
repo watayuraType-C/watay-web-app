@@ -11,12 +11,14 @@ import { CHALLENGE2_NO, GOAL_YEN } from "@/features/otoshidama2027/bear";
 import {
   beginHold,
   endHold,
+  fillBearGoal,
   getBearState,
   resetBear,
   startBearRound,
 } from "@/features/otoshidama2027/bear-repository";
 import {
-  CHALLENGE5_NO,
+  CHALLENGE6_NO,
+  DEFAULT_LEVEL,
   isRunCleared,
   type Level,
   LEVELS,
@@ -40,7 +42,26 @@ import {
   type Hint,
   isCorrectAnswer,
 } from "@/features/otoshidama2027/challenge3";
-import { recordClear, resetClears } from "@/features/otoshidama2027/repository";
+import { challengeStatus } from "@/features/otoshidama2027/challenges";
+import {
+  CHALLENGE5_NO,
+  isQuizCleared,
+  QUIZ_NUMBERS,
+} from "@/features/otoshidama2027/quiz";
+import {
+  isCorrectQuizAnswer,
+  quizTitle,
+} from "@/features/otoshidama2027/quiz-answers";
+import {
+  getQuizSolved,
+  recordQuizSolved,
+  resetQuiz,
+} from "@/features/otoshidama2027/quiz-repository";
+import {
+  getClearedSet,
+  recordClear,
+  resetClears,
+} from "@/features/otoshidama2027/repository";
 import {
   HOST_ROLE,
   requireOtoshidamaRole,
@@ -131,6 +152,7 @@ export async function resetProgress(): Promise<void> {
   await resetClears();
   await deleteRound();
   await resetBear();
+  await resetQuiz();
   await resetChase();
   // 押した本人の map を、すぐ最初の状態にする(他の端末は、定期的な取り直しで反映される)
   refresh();
@@ -245,24 +267,24 @@ export async function restartBear(): Promise<void> {
   await resetBear();
 }
 
-/** 挑戦5の回のIDの検査。 */
+/** 挑戦6の回のIDの検査。 */
 const runIdSchema = z.uuid();
 
-/** 挑戦5の新しい回を始める(全員やり直し)。主催者だけ。 */
+/** 挑戦6の新しい回を始める(全員やり直し)。主催者だけ。 */
 export async function startChaseAction(level: Level): Promise<void> {
   await requireHost();
   const keys = Object.keys(LEVELS) as [Level, ...Level[]];
   await startChase(z.enum(keys).parse(level));
 }
 
-/** 3人全員が成功していたら、挑戦5をクリアとして記録する。 */
+/** 3人全員が成功していたら、挑戦6をクリアとして記録する。 */
 async function recordIfRunCleared(): Promise<void> {
   if (isRunCleared((await getChaseState()).runners)) {
-    await recordClear(CHALLENGE5_NO);
+    await recordClear(CHALLENGE6_NO);
   }
 }
 
-/** 挑戦5の、自分の結果(アウトかゴール)を記録する。 */
+/** 挑戦6の、自分の結果(アウトかゴール)を記録する。 */
 export async function reportChaseResult(
   runId: string,
   endedMs: number,
@@ -278,9 +300,58 @@ export async function reportChaseResult(
   await recordIfRunCleared();
 }
 
-/** 挑戦5の1人をクリア扱いにする。主催者だけ。 */
+/** 挑戦6の1人をクリア扱いにする。主催者だけ。 */
 export async function forceChaseSuccess(seat: Seat): Promise<void> {
   await requireHost();
   await forceRunner(z.enum(SEATS).parse(seat));
   await recordIfRunCleared();
+}
+
+/** 挑戦5の問題の番号の検査。 */
+const questionSchema = z.literal(QUIZ_NUMBERS);
+
+/** 挑戦5の、1つの問題への回答の結果。`title` は、正解したときだけ入る。 */
+export type QuizResult = { wrong: boolean; title: string | null };
+
+/** 挑戦5の1問に答える。正解は人ごとに記録し、誰か1人が全問正解したら、クリアにする。 */
+export async function answerQuiz(
+  questionNo: number,
+  _previous: QuizResult,
+  formData: FormData,
+): Promise<QuizResult> {
+  const seat = await requireSeat();
+  const no = questionSchema.parse(questionNo);
+  // 前の挑戦が終わる前に、先回りして正解をためられないようにする
+  if (challengeStatus(CHALLENGE5_NO, await getClearedSet()) === "locked") {
+    redirect("/otoshidama2027/map");
+  }
+  const answer = inputSchema.safeParse(formData.get("answer"));
+  if (!answer.success || !isCorrectQuizAnswer(no, answer.data)) {
+    return { wrong: true, title: null };
+  }
+  await recordQuizSolved(seat, no);
+  if (isQuizCleared(await getQuizSolved())) await recordClear(CHALLENGE5_NO);
+  refresh();
+  return { wrong: false, title: quizTitle(no) };
+}
+
+/**
+ * 挑戦を、チーム全体でクリア扱いにする。主催者だけ。
+ * 結末の場面がある挑戦は、遊んでクリアしたときと同じ場面が始まるように、ゲームの状態も進める。
+ */
+export async function forceClear(challengeNo: number): Promise<void> {
+  await requireHost();
+  const no = z.number().int().parse(challengeNo);
+  // まだ開いていない挑戦や、存在しない番号なら、何もしない
+  if (!(await recordClear(no))) return;
+  if (no === CHALLENGE2_NO) {
+    await fillBearGoal();
+  } else if (no === CHALLENGE4_NO) {
+    await getRound();
+    await Promise.all(SEATS.map(forceSeat));
+  } else if (no === CHALLENGE6_NO) {
+    if (!(await getChaseState()).run) await startChase(DEFAULT_LEVEL);
+    await Promise.all(SEATS.map(forceRunner));
+  }
+  refresh();
 }

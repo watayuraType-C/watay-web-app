@@ -19,7 +19,7 @@ export default async function EndingPage() {
   }
 
   return (
-    <Screen sky={4}>
+    <Screen sky={5}>
       <h1 className="text-4xl sm:text-5xl">
         <span className="oto-gold">エンディング</span>
       </h1>

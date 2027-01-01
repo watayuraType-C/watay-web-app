@@ -1,5 +1,5 @@
 /**
- * 挑戦5の状態の読み書き(テーブル `otoshidama2027_chase_runs` と `otoshidama2027_chase_runners`)。
+ * 挑戦6の状態の読み書き(テーブル `otoshidama2027_chase_runs` と `otoshidama2027_chase_runners`)。
  * 誰が呼べるかは、呼ぶ側で確認すること。
  */
 import { randomUUID } from "node:crypto";

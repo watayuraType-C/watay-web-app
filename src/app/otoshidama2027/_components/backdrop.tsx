@@ -2,8 +2,8 @@
  * 全画面の背景。物語は一晩の追跡なので、進むほど夜が明け、最後に初日の出になる。
  */
 
-/** 背景の場面。0〜4は夜から明け方(クリアした数)、`festival` はトップ、`sunrise` は結末。 */
-export type Sky = 0 | 1 | 2 | 3 | 4 | "festival" | "sunrise";
+/** 背景の場面。0〜5は夜から明け方(クリアした数)、`festival` はトップ、`sunrise` は結末。 */
+export type Sky = 0 | 1 | 2 | 3 | 4 | 5 | "festival" | "sunrise";
 
 /** 場面ごとの、空の色(上から下へ)。 */
 const SKIES: Record<Sky, string> = {
@@ -11,7 +11,8 @@ const SKIES: Record<Sky, string> = {
   1: "linear-gradient(#071033, #1a2460 55%, #43306e)",
   2: "linear-gradient(#0a1640, #2a2a6b 55%, #653b78)",
   3: "linear-gradient(#0f1c50, #3d3176 50%, #96497a)",
-  4: "linear-gradient(#14265f, #5b3b80 45%, #d4686a 85%, #f0a06a)",
+  4: "linear-gradient(#112258, #4b387b 48%, #b3567a 90%, #cf6a70)",
+  5: "linear-gradient(#14265f, #5b3b80 45%, #d4686a 85%, #f0a06a)",
   festival: "linear-gradient(#5b0a18, #a3121f 50%, #d9482b)",
   sunrise: "linear-gradient(#6b1030, #c8362f 45%, #f59e0b 80%, #fde68a)",
 };
@@ -28,14 +29,14 @@ export function Backdrop({ sky }: { sky: Sky }) {
       {isNight ? (
         <>
           {/* 夜が明けるにつれて、星が薄くなる */}
-          <div style={{ opacity: 1 - sky * 0.2 }}>
+          <div style={{ opacity: 1 - sky * 0.16 }}>
             <div className="oto-stars absolute inset-0" />
             <div className="oto-stars absolute inset-0 rotate-180 [animation-delay:-1.6s]" />
           </div>
           <div
             className="absolute right-3 size-12 sm:right-[8%] rounded-full bg-amber-50 shadow-[0_0_60px_20px_rgb(254_243_199/0.45)] sm:size-28"
             // 月は、進むほど沈んでいく
-            style={{ top: `${10 + sky * 11}%`, opacity: 0.95 - sky * 0.18 }}
+            style={{ top: `${10 + sky * 9}%`, opacity: 0.95 - sky * 0.15 }}
           />
         </>
       ) : (

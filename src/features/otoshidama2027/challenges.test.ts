@@ -22,12 +22,12 @@ describe("challengeStatus", () => {
 describe("findChallenge / isAllCleared", () => {
   it("存在しない番号は、見つからない", () => {
     expect(findChallenge(0)).toBeUndefined();
-    expect(findChallenge(6)).toBeUndefined();
+    expect(findChallenge(7)).toBeUndefined();
     expect(findChallenge(Number.NaN)).toBeUndefined();
   });
 
-  it("5つすべてクリアしたときだけ、完了になる", () => {
-    expect(isAllCleared(new Set([1, 2, 3, 4]))).toBe(false);
-    expect(isAllCleared(new Set([1, 2, 3, 4, 5]))).toBe(true);
+  it("6つすべてクリアしたときだけ、完了になる", () => {
+    expect(isAllCleared(new Set([1, 2, 3, 4, 5]))).toBe(false);
+    expect(isAllCleared(new Set([1, 2, 3, 4, 5, 6]))).toBe(true);
   });
 });

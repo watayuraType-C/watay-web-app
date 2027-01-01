@@ -382,7 +382,7 @@ model Otoshidama2027BearTake {
   @@map("otoshidama2027_bear_takes")
 }
 
-/// 以前の挑戦5で使っていたテーブル。今は使わない(削除は破壊的な変更なので、企画の後に行う)
+/// 以前の追跡ゲームで使っていたテーブル。今は使わない(削除は破壊的な変更なので、企画の後に行う)
 model Otoshidama2027Chase {
   id         Int       @id @default(1)
   // 回を区別するID。やり直す前の画面から送られた記録を、受け付けないために使う
@@ -395,7 +395,7 @@ model Otoshidama2027Chase {
   @@map("otoshidama2027_chases")
 }
 
-/// 以前の挑戦5の席ごとの記録。今は使わない(上と同じ理由で残す)
+/// 以前の追跡ゲームの、席ごとの記録。今は使わない(上と同じ理由で残す)
 model Otoshidama2027ChaseSeat {
   seat  String    @id
   // 役目の成功の数(失敗すると減る)
@@ -406,7 +406,7 @@ model Otoshidama2027ChaseSeat {
   @@map("otoshidama2027_chase_seats")
 }
 
-/// お年玉企画2027 の挑戦5(追跡)の、今の回。行は1つだけ(docs/otoshidama2027/challenge5.md)
+/// お年玉企画2027 の挑戦6(追跡)の、今の回。行は1つだけ(docs/otoshidama2027/challenge6.md)
 model Otoshidama2027ChaseRun {
   id      Int      @id @default(1)
   // 回を区別するID。障害物の並びもこれで決まる。前の回の記録を受け付けないためにも使う
@@ -419,7 +419,7 @@ model Otoshidama2027ChaseRun {
   @@map("otoshidama2027_chase_runs")
 }
 
-/// 挑戦5の、今の回の席ごとの結果
+/// 挑戦6の、今の回の席ごとの結果
 model Otoshidama2027ChaseRunner {
   seat     String  @id
   // アウトかゴールになった時間(走り始めからのミリ秒)。走っている間は空
@@ -430,4 +430,15 @@ model Otoshidama2027ChaseRunner {
   forced   Boolean @default(false)
 
   @@map("otoshidama2027_chase_runners")
+}
+
+/// お年玉企画2027 の挑戦5(アニメの絵のクイズ)で、誰がどの問題に正解したか(docs/otoshidama2027/challenge5.md)
+model Otoshidama2027QuizSolved {
+  seat       String
+  questionNo Int      @map("question_no")
+  solvedAt   DateTime @default(now()) @map("solved_at")
+
+  // 同じ問題の正解を、1人につき1つだけにする
+  @@id([seat, questionNo])
+  @@map("otoshidama2027_quiz_solved")
 }

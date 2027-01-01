@@ -11,7 +11,7 @@ import {
 } from "@/features/otoshidama2027/challenges";
 import { STAGES } from "@/features/otoshidama2027/story";
 
-/** 止まる場所の数(5つの挑戦と、ゴール)。 */
+/** 止まる場所の数(すべての挑戦と、ゴール)。 */
 const STOPS = STAGES.length + 1;
 
 /** スマホの道の点。`[横, 縦]` で、左右に曲がりながら下る。CSS の高さ(h-36)と合わせる。 */
@@ -146,7 +146,7 @@ function Stop({
         )}
       </div>
       <div
-        className={`min-w-0 flex-1 rounded-xl px-3 py-2 lg:w-full lg:flex-none ${
+        className={`min-w-0 flex-1 rounded-xl px-3 py-2 lg:px-2 lg:w-full lg:flex-none ${
           status === "locked"
             ? "bg-black/45 text-slate-300"
             : status === "open"
@@ -155,7 +155,7 @@ function Stop({
         }`}
       >
         <span className="block text-xs font-bold opacity-80">{label}</span>
-        <span className="block text-base leading-snug font-black lg:text-sm">
+        <span className="block text-base leading-snug font-black lg:text-[0.8rem]">
           {title}
         </span>
         <span className="block text-xs font-bold">{note}</span>
@@ -170,10 +170,10 @@ export function JourneyMap({ cleared }: { cleared: ReadonlySet<number> }) {
   const reached = cleared.size;
 
   return (
-    <div className="relative w-full max-w-md lg:max-w-6xl">
+    <div className="relative w-full max-w-md lg:max-w-7xl">
       <Road tall reached={reached} />
       <Road tall={false} reached={reached} />
-      <ol className="relative lg:grid lg:h-[300px] lg:grid-cols-6">
+      <ol className="relative lg:grid lg:h-[300px] lg:grid-cols-7">
         {CHALLENGES.map(({ no, title }, i) => {
           const stage = STAGES[i];
           const status = challengeStatus(no, cleared);
@@ -219,7 +219,7 @@ export function JourneyMap({ cleared }: { cleared: ReadonlySet<number> }) {
           {allCleared ? (
             <Link href="/otoshidama2027/ending" className="block h-full">
               <Stop
-                index={5}
+                index={STAGES.length}
                 picture="pochi"
                 status="open"
                 label="結末"
@@ -229,12 +229,12 @@ export function JourneyMap({ cleared }: { cleared: ReadonlySet<number> }) {
             </Link>
           ) : (
             <Stop
-              index={5}
+              index={STAGES.length}
               picture="pochi"
               status="locked"
               label="結末"
               title="初日の出"
-              note="5つ突破で開く"
+              note={`${STAGES.length}つ突破で開く`}
             />
           )}
         </li>

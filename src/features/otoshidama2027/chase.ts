@@ -1,12 +1,12 @@
 /**
- * 挑戦5(悪いクマを追え)のルール。DBに触れない処理だけを置いて、画面とテストの両方から使う。
+ * 挑戦6(悪いクマを追え)のルール。DBに触れない処理だけを置いて、画面とテストの両方から使う。
  *
  * 長さの単位は「舞台の幅を100」とした値、時間は追跡が始まってからのミリ秒。
  */
 import { type Seat, SEATS } from "./timer";
 
-/** 挑戦5の番号。 */
-export const CHALLENGE5_NO = 5;
+/** 挑戦6の番号。 */
+export const CHALLENGE6_NO = 6;
 
 /** 開始ボタンから、走り始めるまでの時間(3、2、1を見せる)。 */
 export const CHASE_COUNTDOWN_MS = 3000;
@@ -168,7 +168,7 @@ export function isRunCleared(runners: readonly Runner[]): boolean {
   );
 }
 
-/** 画面に返す、挑戦5の状態。時刻は、すべてミリ秒。 */
+/** 画面に返す、挑戦6の状態。時刻は、すべてミリ秒。 */
 export type ChaseState = {
   serverNow: number;
   run: { runId: string; level: Level; startAt: number } | null;
