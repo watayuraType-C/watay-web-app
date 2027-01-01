@@ -15,6 +15,13 @@ import {
   travelled,
 } from "./chase";
 
+/** 走り始めからの長さが `at` の場所に着く時刻。速くなっていくので、少しずつ進めて調べる。 */
+function arrivalMs(at: number): number {
+  let ms = 0;
+  while (travelled(ms) < at) ms += 1;
+  return ms;
+}
+
 /** 障害物の手前で跳び続けて、走り切れるかを調べる。 */
 function canClear(runId: string, level: Level): boolean {
   const course = makeCourse(runId, level);
@@ -22,8 +29,8 @@ function canClear(runId: string, level: Level): boolean {
   let next = 0;
   for (let ms = 0; ms < CHASE_MS; ms += 10) {
     const obstacle = course[next];
-    // 重なる少し前に跳ぶ(20は、重なりの幅より広い)
-    if (obstacle && obstacle.at - travelled(ms) < 18) {
+    // ジャンプの頂点が障害物に重なるように、少し前の時刻で跳ぶ(速さが変わっても同じ)
+    if (obstacle && obstacle.at <= travelled(ms + JUMP_MS / 2)) {
       jumps = addJump(jumps, ms);
       next += 1;
     }
@@ -54,8 +61,7 @@ describe("コース", () => {
         const course = makeCourse(`run-${i}`, level);
         expect(course).toHaveLength(LEVELS[level].obstacles);
         for (const [n, { at }] of course.slice(1).entries()) {
-          // 一番速いときの速さ(1秒に95)で割ると、間隔の時間の最小値になる
-          expect(((at - course[n].at) / 95) * 1000).toBeGreaterThan(400);
+          expect(arrivalMs(at) - arrivalMs(course[n].at)).toBeGreaterThan(800);
         }
       }
     }

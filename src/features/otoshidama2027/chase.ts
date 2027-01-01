@@ -14,8 +14,11 @@ export const CHASE_COUNTDOWN_MS = 3000;
 /** 走り切るまでの時間。どの難易度でも同じ。 */
 export const CHASE_MS = 45_000;
 
-/** 速さ(1秒に進む長さ)の、走り始めと、走り終わり。どの難易度でも同じ。 */
-const SPEED = { from: 50, to: 95 } as const;
+/**
+ * 速さ(1秒に進む長さ)の、走り始めと、走り終わり。どの難易度でも同じ。
+ * 後半ほど速くなるのがはっきり分かるように、差を大きくしている。
+ */
+const SPEED = { from: 50, to: 140 } as const;
 
 /** 難易度。走り切るまでに来る、障害物の数だけを変える。 */
 export const LEVELS = {
