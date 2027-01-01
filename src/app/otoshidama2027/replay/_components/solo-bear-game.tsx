@@ -4,7 +4,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { amountFor, GOAL_YEN, phaseAt } from "@/features/otoshidama2027/bear";
+import {
+  amountFor,
+  BEAR_LEVELS,
+  type BearLevel,
+  DEFAULT_BEAR_LEVEL,
+  GOAL_YEN,
+  phaseAt,
+} from "@/features/otoshidama2027/bear";
 import {
   advanceSoloBear,
   pressSoloBear,
@@ -15,6 +22,7 @@ import {
 import { BearScene, Shout } from "../../_components/bear-scene";
 import { enableSound, play } from "../../_components/bear-sounds";
 import { burst, celebrate, vibrate } from "../../_components/effects";
+import { LevelPicker } from "../../_components/level-picker";
 import { PRIMARY_BUTTON } from "../../_components/screen";
 
 /** 金額を「1,200円」の形にする。 */
@@ -24,6 +32,7 @@ const yen = (value: number) => `${value.toLocaleString("ja-JP")}円`;
 export function SoloBearGame() {
   const [game, setGame] = useState<SoloBear | null>(null);
   const [now, setNow] = useState(0);
+  const [level, setLevel] = useState<BearLevel>(DEFAULT_BEAR_LEVEL);
   const won = game !== null && game.total >= GOAL_YEN;
   const playing = game !== null && !won;
   const phase = game ? phaseAt(game.round, now) : "sleeping";
@@ -80,7 +89,7 @@ export function SoloBearGame() {
     enableSound();
     const time = performance.now();
     setNow(time);
-    setGame(startSoloBear(time, Math.random));
+    setGame(startSoloBear(level, time, Math.random));
   };
   const release = (time: number) =>
     setGame((value) => value && releaseSoloBear(value, time));
@@ -96,6 +105,7 @@ export function SoloBearGame() {
             ? `${yen(game.total)}を取り返した!`
             : `起きる前に指を離して、${yen(GOAL_YEN)}を目指そう。捕まったら0円!`}
         </p>
+        <LevelPicker levels={BEAR_LEVELS} value={level} onChange={setLevel} />
         <button type="button" onClick={start} className={PRIMARY_BUTTON}>
           {won ? "もう一度遊ぶ" : "スタート"}
         </button>
@@ -104,7 +114,10 @@ export function SoloBearGame() {
   }
 
   const elapsed = now - game.round.startAt;
-  const earned = game.pressMs === null ? 0 : amountFor(elapsed - game.pressMs);
+  const earned =
+    game.pressMs === null
+      ? 0
+      : amountFor(elapsed - game.pressMs, game.round.level);
 
   return (
     <div className="flex w-full max-w-md flex-col items-center gap-3">

@@ -7,8 +7,11 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   amountFor,
+  BEAR_LEVELS,
+  type BearLevel,
   type BearPhase,
   type BearState,
+  DEFAULT_BEAR_LEVEL,
   GOAL_YEN,
   isRoundOver,
   phaseAt,
@@ -23,17 +26,18 @@ import {
 import { BearScene, Shout } from "./bear-scene";
 import { enableSound, play } from "./bear-sounds";
 import { burst, celebrate, vibrate } from "./effects";
+import { LevelPicker } from "./level-picker";
 import { PRIMARY_BUTTON, SUB_BUTTON } from "./screen";
 import { useLiveState } from "./use-live-state";
 
 /** 金額を「1,200円」の形にする。 */
 const yen = (value: number) => `${value.toLocaleString("ja-JP")}円`;
 
-/** 粘った金額に応じた掛け声。増えるほど、もう少し欲張りたくなる言葉にする。 */
-function cheer(amount: number): string {
-  if (amount >= 4000) return "神の領域!!";
-  if (amount >= 2000) return "ヤバい! まだ行くのか!?";
-  if (amount >= 800) return "いいぞ! ドキドキ…";
+/** 粘った時間に応じた掛け声。長いほど、もう少し欲張りたくなる言葉にする。 */
+function cheer(heldMs: number): string {
+  if (heldMs >= 9000) return "神の領域!!";
+  if (heldMs >= 6000) return "ヤバい! まだ行くのか!?";
+  if (heldMs >= 4000) return "いいぞ! ドキドキ…";
   return "そーっと、そーっと…";
 }
 
@@ -68,7 +72,7 @@ function HoldButton({
       const caught = releaseMs >= round.wakeMs;
       const amount = caught
         ? 0
-        : amountFor(releaseMs - Math.max(current.pressMs, 0));
+        : amountFor(releaseMs - Math.max(current.pressMs, 0), round.level);
       setResult({ roundId: current.roundId, amount, caught });
       if (amount > 0) {
         vibrate([40, 30, 40]);
@@ -144,7 +148,8 @@ function HoldButton({
   // 別の端末で押した記録や、画面を開き直した場合は、この回はもう押せない
   if (take && !holding) return <p className="font-bold">この回はおわり</p>;
 
-  const earned = holding ? amountFor(elapsed - Math.max(hold.pressMs, 0)) : 0;
+  const heldMs = holding ? elapsed - Math.max(hold.pressMs, 0) : 0;
+  const earned = amountFor(heldMs, round.level);
   const down = (time: number) => {
     const next = { roundId: round.id, pressMs: toServer(time) - round.startAt };
     holdRef.current = next;
@@ -170,10 +175,10 @@ function HoldButton({
         {yen(earned)}
       </p>
       <p
-        key={cheer(earned)}
+        key={cheer(heldMs)}
         className="oto-display h-7 animate-[bear-pop_0.3s_ease-out] text-lg"
       >
-        {holding ? cheer(earned) : elapsed < 0 ? "準備…" : "今だ、押せ!"}
+        {holding ? cheer(heldMs) : elapsed < 0 ? "準備…" : "今だ、押せ!"}
       </p>
       <button
         type="button"
@@ -315,6 +320,10 @@ export function BearGame({
   const bear = useLiveState("/api/otoshidama2027/bear", initial);
   const { state, now, reload } = bear;
   const { round, total } = state;
+  /** 次の回の難易度。主催者が、遊んでいる途中でも変えられる。 */
+  const [level, setLevel] = useState<BearLevel>(
+    round?.level ?? DEFAULT_BEAR_LEVEL,
+  );
   const phase: BearPhase = round ? phaseAt(round, now) : "sleeping";
   const over = isRoundOver(round, now);
   const count =
@@ -344,14 +353,14 @@ export function BearGame({
   useEffect(() => {
     if (!needsNext) return;
     const next = () =>
-      startBearRoundAction()
+      startBearRoundAction(level)
         .then(reload)
         .catch(() => {});
     void next();
     // 通信に失敗しても止まらないように、次の回が始まるまで、くり返し頼む
     const timer = setInterval(next, 1500);
     return () => clearInterval(timer);
-  }, [needsNext, reload]);
+  }, [needsNext, reload, level]);
 
   // ブラウザは、画面を押すまで音を出せない。開き直した後も、どこかを押せば鳴るようにする
   useEffect(() => {
@@ -440,7 +449,7 @@ export function BearGame({
             type="button"
             onClick={async () => {
               enableSound();
-              await startBearRoundAction();
+              await startBearRoundAction(level);
               await reload();
             }}
             className={`${PRIMARY_BUTTON} oto-pulse`}
@@ -448,6 +457,12 @@ export function BearGame({
             スタート
           </button>
         )}
+        <div className="flex flex-col items-center gap-1">
+          <p className="text-sm">
+            {round ? "次の回の難易度" : "難易度(貯まる速さ)"}
+          </p>
+          <LevelPicker levels={BEAR_LEVELS} value={level} onChange={setLevel} />
+        </div>
         <p className="text-sm">
           クマが起きる前に指を離せ。
           <span className="block">

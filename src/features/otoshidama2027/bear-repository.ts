@@ -5,8 +5,11 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
+  BEAR_LEVELS,
+  type BearLevel,
   type BearState,
   COUNTDOWN_MS,
+  DEFAULT_BEAR_LEVEL,
   GOAL_YEN,
   isRoundOver,
   makeSchedule,
@@ -39,6 +42,13 @@ function latestRound(db: Db) {
   });
 }
 
+/** DBの文字を難易度にする。定義にない値なら、最初の難易度として扱う。 */
+function toLevel(value: string): BearLevel {
+  return Object.hasOwn(BEAR_LEVELS, value)
+    ? (value as BearLevel)
+    : DEFAULT_BEAR_LEVEL;
+}
+
 /** 取り返した合計を返す。誰かが捕まった回までの分は、全額奪われたので数えない。 */
 async function currentTotal(db: Db): Promise<number> {
   const lost = await db.otoshidama2027BearTake.aggregate({
@@ -65,6 +75,7 @@ export async function getBearState(): Promise<BearState> {
       startAt: round.startAt.getTime(),
       wakeMs: round.wakeMs,
       peeksMs: round.peeksMs,
+      level: toLevel(round.level),
     },
     takes:
       round?.takes.map(({ seat, amount, caught }) => ({
@@ -77,10 +88,10 @@ export async function getBearState(): Promise<BearState> {
 }
 
 /**
- * 次の回を始める。今の回が終わっていないときや、目標に届いた後は、何もしない。
+ * `level` の難易度で、次の回を始める。今の回が終わっていないときや、目標に届いた後は、何もしない。
  * 主催者の画面が自動で何度も呼ぶので、重なって呼ばれても、回は1つしか増えない。
  */
-export function startBearRound(): Promise<void> {
+export function startBearRound(level: BearLevel): Promise<void> {
   return inOrder(async (db) => {
     const round = await latestRound(db);
     const now = Date.now();
@@ -94,6 +105,7 @@ export function startBearRound(): Promise<void> {
     await db.otoshidama2027BearRound.create({
       data: {
         startAt: new Date(now + COUNTDOWN_MS),
+        level,
         ...makeSchedule(Math.random),
       },
     });
@@ -128,7 +140,10 @@ export function endHold(
     await db.otoshidama2027BearTake.updateMany({
       where: { seat, roundId, amount: null },
       data: {
-        amount: takeAmount(pressMs, releaseMs, round.wakeMs),
+        amount: takeAmount(pressMs, releaseMs, {
+          wakeMs: round.wakeMs,
+          level: toLevel(round.level),
+        }),
         caught: releaseMs >= round.wakeMs,
       },
     });

@@ -363,6 +363,8 @@ model Otoshidama2027BearRound {
   wakeMs   Int      @map("wake_ms")
   // クマが片目を開ける時刻(開始からのミリ秒)
   peeksMs  Int[]    @map("peeks_ms")
+  // この回の難易度(お金の貯まる速さ)。列を足す前の回は、今の「やさしい」と同じ速さだった
+  level    String   @default("easy")
 
   takes Otoshidama2027BearTake[]
 

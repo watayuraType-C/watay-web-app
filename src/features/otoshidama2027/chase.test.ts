@@ -16,9 +16,9 @@ import {
 } from "./chase";
 
 /** 走り始めからの長さが `at` の場所に着く時刻。速くなっていくので、少しずつ進めて調べる。 */
-function arrivalMs(at: number): number {
+function arrivalMs(level: Level, at: number): number {
   let ms = 0;
-  while (travelled(ms) < at) ms += 1;
+  while (travelled(level, ms) < at) ms += 1;
   return ms;
 }
 
@@ -30,11 +30,11 @@ function canClear(runId: string, level: Level): boolean {
   for (let ms = 0; ms < CHASE_MS; ms += 10) {
     const obstacle = course[next];
     // ジャンプの頂点が障害物に重なるように、少し前の時刻で跳ぶ(速さが変わっても同じ)
-    if (obstacle && obstacle.at <= travelled(ms + JUMP_MS / 2)) {
+    if (obstacle && obstacle.at <= travelled(level, ms + JUMP_MS / 2)) {
       jumps = addJump(jumps, ms);
       next += 1;
     }
-    if (isHit(course, jumps, ms)) return false;
+    if (isHit(level, course, jumps, ms)) return false;
   }
   return true;
 }
@@ -61,7 +61,9 @@ describe("コース", () => {
         const course = makeCourse(`run-${i}`, level);
         expect(course).toHaveLength(LEVELS[level].obstacles);
         for (const [n, { at }] of course.slice(1).entries()) {
-          expect(arrivalMs(at) - arrivalMs(course[n].at)).toBeGreaterThan(800);
+          expect(
+            arrivalMs(level, at) - arrivalMs(level, course[n].at),
+          ).toBeGreaterThan(JUMP_MS);
         }
       }
     }
@@ -71,7 +73,7 @@ describe("コース", () => {
     const course = makeCourse("abc", "normal");
     let hit = false;
     for (let ms = 0; ms < 5000; ms += 10) {
-      hit ||= isHit(course, [], ms);
+      hit ||= isHit("normal", course, [], ms);
     }
     expect(hit).toBe(true);
   });
@@ -80,15 +82,15 @@ describe("コース", () => {
 describe("跳び越えた数", () => {
   it("最初は0で、走り切ると全部になる", () => {
     const course = makeCourse("abc", "oni");
-    expect(passedCount(course, 0)).toBe(0);
-    expect(passedCount(course, CHASE_MS)).toBe(course.length);
+    expect(passedCount("oni", course, 0)).toBe(0);
+    expect(passedCount("oni", course, CHASE_MS)).toBe(course.length);
   });
 });
 
 describe("ジャンプ", () => {
   it("空中で押しても二段ジャンプはせず、着地直前なら予約する", () => {
     expect(addJump([1000], 1100)).toEqual([1000]);
-    expect(addJump([1000], 1600)).toEqual([1000, 1000 + JUMP_MS]);
+    expect(addJump([1000], 1500)).toEqual([1000, 1000 + JUMP_MS]);
     expect(addJump([1000], 2000)).toEqual([1000, 2000]);
   });
 

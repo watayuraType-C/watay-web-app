@@ -3,6 +3,7 @@
  * 本番の挑戦とは別に、端末の中だけで進み、進捗やクリアの記録は変えない。
  */
 import {
+  type BearLevel,
   type BearRound,
   COUNTDOWN_MS,
   GOAL_YEN,
@@ -37,20 +38,25 @@ export type SoloBear = {
 function nextRound(
   id: number,
   total: number,
+  level: BearLevel,
   now: number,
   random: () => number,
 ): SoloBear {
   return {
-    round: { id, startAt: now + COUNTDOWN_MS, ...makeSchedule(random) },
+    round: { id, level, startAt: now + COUNTDOWN_MS, ...makeSchedule(random) },
     total,
     pressMs: null,
     result: null,
   };
 }
 
-/** 0円から始める。 */
-export function startSoloBear(now: number, random: () => number): SoloBear {
-  return nextRound(1, 0, now, random);
+/** 選んだ難易度で、0円から始める。 */
+export function startSoloBear(
+  level: BearLevel,
+  now: number,
+  random: () => number,
+): SoloBear {
+  return nextRound(1, 0, level, now, random);
 }
 
 /** 押し始める。始まる前、起きた後、この回の結果が出た後は、何もしない。 */
@@ -67,7 +73,7 @@ export function releaseSoloBear(game: SoloBear, now: number): SoloBear {
   const { round, pressMs, total } = game;
   const releaseMs = now - round.startAt;
   const caught = releaseMs >= round.wakeMs;
-  const amount = takeAmount(pressMs, releaseMs, round.wakeMs);
+  const amount = takeAmount(pressMs, releaseMs, round);
   return {
     ...game,
     total: caught ? 0 : total + amount,
@@ -88,6 +94,6 @@ export function advanceSoloBear(
     return releaseSoloBear(game, now);
   }
   return isRoundOver(round, now)
-    ? nextRound(round.id + 1, total, now, random)
+    ? nextRound(round.id + 1, total, round.level, now, random)
     : game;
 }

@@ -7,7 +7,12 @@
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { CHALLENGE2_NO, GOAL_YEN } from "@/features/otoshidama2027/bear";
+import {
+  BEAR_LEVELS,
+  type BearLevel,
+  CHALLENGE2_NO,
+  GOAL_YEN,
+} from "@/features/otoshidama2027/bear";
 import {
   beginHold,
   endHold,
@@ -262,9 +267,10 @@ const bearRoundSchema = z.number().int().positive();
 const bearTimeSchema = z.number().min(-60_000).max(60_000);
 
 /** 挑戦2の、次の回を始める。主催者だけ。2回目からは、主催者の画面が自動で呼ぶ。 */
-export async function startBearRoundAction(): Promise<void> {
+export async function startBearRoundAction(level: BearLevel): Promise<void> {
   await requireHost();
-  await startBearRound();
+  const keys = Object.keys(BEAR_LEVELS) as [BearLevel, ...BearLevel[]];
+  await startBearRound(z.enum(keys).parse(level));
 }
 
 /** 挑戦2で、ボタンを押し始めたことを記録する。 */
